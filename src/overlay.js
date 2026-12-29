@@ -10,7 +10,7 @@
 (function () {
   "use strict";
 
-  function drawSetupOverlay(ctx, world, platforms, players, theodolite, puzzle, mirrors) {
+  function drawSetupOverlay(ctx, world, platforms, players, theodolite, puzzle, mirrors, traps) {
     const { width, height, floorY, leftWall, rightWall, gridSize } = world;
 
     ctx.save();
@@ -105,7 +105,26 @@
         ctx.fillRect(p.x, p.y, p.w, p.h);
         ctx.strokeRect(p.x, p.y, p.w, p.h);
         ctx.setLineDash([]);
-        ctx.restore();
+        // Fire trap & moving obstacle hazard hitboxes
+    if (traps) {
+      ctx.strokeStyle = "rgba(255, 92, 64, 0.9)";
+      ctx.fillStyle = "rgba(255, 92, 64, 0.14)";
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 3]);
+      for (let i = 0; i < traps.fireTraps.length; i += 1) {
+        const t = traps.fireTraps[i];
+        const h = t.state === "active" ? t.height * t.intensity : t.height;
+        ctx.strokeRect(t.x + 6, t.y - h, t.w - 12, h);
+      }
+      for (let i = 0; i < traps.obstacles.length; i += 1) {
+        const o = traps.obstacles[i];
+        ctx.fillRect(o.x, o.y, o.w, o.h);
+        ctx.strokeRect(o.x, o.y, o.w, o.h);
+      }
+      ctx.setLineDash([]);
+    }
+
+    ctx.restore();
         drawTag(
           ctx,
           p.x + p.w / 2,
@@ -294,6 +313,25 @@
         ctx.stroke();
         ctx.setLineDash([]);
       }
+    }
+
+    // Fire trap & moving obstacle hazard hitboxes
+    if (traps) {
+      ctx.strokeStyle = "rgba(255, 92, 64, 0.9)";
+      ctx.fillStyle = "rgba(255, 92, 64, 0.14)";
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 3]);
+      for (let i = 0; i < traps.fireTraps.length; i += 1) {
+        const t = traps.fireTraps[i];
+        const h = t.state === "active" ? t.height * t.intensity : t.height;
+        ctx.strokeRect(t.x + 6, t.y - h, t.w - 12, h);
+      }
+      for (let i = 0; i < traps.obstacles.length; i += 1) {
+        const o = traps.obstacles[i];
+        ctx.fillRect(o.x, o.y, o.w, o.h);
+        ctx.strokeRect(o.x, o.y, o.w, o.h);
+      }
+      ctx.setLineDash([]);
     }
 
     ctx.restore();

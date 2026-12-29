@@ -35,6 +35,8 @@
         this.bakeGrandFoundry(bCtx);
       } else if (this.theme === "underground") {
         this.bakeUndergroundForge(bCtx);
+      } else if (this.theme === "mechanical") {
+        this.bakeMechanicalChamber(bCtx);
       } else {
         this.bakeStaticRoom(bCtx);
       }
@@ -144,6 +146,8 @@
         this.drawFoundryMoonBeams(ctx);
       } else if (this.theme === "workshop") {
         this.drawMoonBeam(ctx);
+      } else if (this.theme === "mechanical") {
+        this.drawMechanicalFlywheels(ctx);
       }
 
       // 3. Live forge fire(s), coals, smoke, and embers
@@ -153,7 +157,7 @@
       } else if (this.theme === "workshop") {
         this.drawForgeFire(ctx);
       }
-      if (this.theme !== "underground") {
+      if (this.theme !== "underground" && this.theme !== "mechanical") {
         this.drawSmoke(ctx);
       }
       this.drawEmbers(ctx);
@@ -323,6 +327,151 @@
       archGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = archGlow;
       ctx.fillRect(540, 360, 520, 380);
+    }
+
+    bakeMechanicalChamber(ctx) {
+      const { width, height, floorY, leftWall, rightWall, ceilingY } = this.world;
+      const rand = seededRandom(7741);
+
+      // Brooding dark obsidian-steel vault backdrop
+      const bg = ctx.createLinearGradient(0, 0, 0, floorY);
+      bg.addColorStop(0, "#090c13");
+      bg.addColorStop(0.5, "#131926");
+      bg.addColorStop(1, "#0d1018");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, width, floorY);
+
+      // Riveted steel bulkhead wall panels
+      for (let x = leftWall; x < rightWall; x += 120) {
+        for (let y = ceilingY; y < floorY; y += 116) {
+          const shade = Math.floor(rand() * 10);
+          ctx.fillStyle = `rgb(${20 + shade}, ${25 + shade}, ${36 + shade})`;
+          ctx.fillRect(x + 2, y + 2, 116, 112);
+          ctx.fillStyle = "rgba(180, 210, 255, 0.03)";
+          ctx.fillRect(x + 4, y + 4, 112, 3);
+          ctx.fillStyle = "#0a0d14";
+          ctx.beginPath();
+          ctx.arc(x + 10, y + 10, 2, 0, Math.PI * 2);
+          ctx.arc(x + 110, y + 10, 2, 0, Math.PI * 2);
+          ctx.arc(x + 10, y + 106, 2, 0, Math.PI * 2);
+          ctx.arc(x + 110, y + 106, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Cool steel-blue overhead skylight slits casting crisp industrial shafts
+      [280, 800, 1320].forEach((sx) => {
+        ctx.fillStyle = "rgba(120, 185, 255, 0.14)";
+        ctx.fillRect(sx - 56, ceilingY, 112, 12);
+        const shaft = ctx.createLinearGradient(sx, ceilingY, sx, floorY * 0.8);
+        shaft.addColorStop(0, "rgba(120, 185, 255, 0.1)");
+        shaft.addColorStop(1, "rgba(120, 185, 255, 0)");
+        ctx.fillStyle = shaft;
+        ctx.beginPath();
+        ctx.moveTo(sx - 56, ceilingY + 12);
+        ctx.lineTo(sx + 56, ceilingY + 12);
+        ctx.lineTo(sx + 130, floorY);
+        ctx.lineTo(sx - 130, floorY);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      // Horizontal steel steam pipes spanning the chamber
+      [260, 560].forEach((py) => {
+        ctx.fillStyle = "#1b212e";
+        ctx.fillRect(leftWall, py, rightWall - leftWall, 14);
+        ctx.fillStyle = "rgba(255, 220, 180, 0.08)";
+        ctx.fillRect(leftWall, py + 1, rightWall - leftWall, 3);
+      });
+
+      // Subtle stenciled zone headers defining the 3 Puzzle Areas!
+      const areas = [
+        { x: 280, label: "AREA I · PISTON BAY" },
+        { x: 800, label: "AREA II · CLOCKWORK CORE" },
+        { x: 1320, label: "AREA III · FURNACE VAULT" }
+      ];
+      ctx.font = "800 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+      ctx.textAlign = "center";
+      areas.forEach((a) => {
+        ctx.fillStyle = "rgba(217, 164, 65, 0.24)";
+        ctx.fillText(a.label, a.x, ceilingY + 34);
+      });
+
+      // Vertical heavy bulkhead pillars separating Area I / II / III visually
+      [496, 1080].forEach((px) => {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
+        ctx.fillRect(px - 6, ceilingY, 44, floorY - ceilingY);
+        ctx.fillStyle = "#1c212e";
+        ctx.fillRect(px, ceilingY, 32, floorY - ceilingY);
+        ctx.fillStyle = "rgba(255, 195, 120, 0.08)";
+        ctx.fillRect(px, ceilingY, 3, floorY - ceilingY);
+      });
+
+      // Heavy iron ceiling beam & side walls
+      ctx.fillStyle = "#0e1118";
+      ctx.fillRect(0, 0, width, ceilingY);
+      ctx.fillStyle = "#2b3242";
+      ctx.fillRect(0, ceilingY - 8, width, 8);
+      ctx.fillRect(0, 0, leftWall - 2, floorY);
+      ctx.fillRect(rightWall + 2, 0, width - rightWall, floorY);
+
+      // Industrial grated steel floor
+      this.drawFloor(ctx, width, height, floorY, rand);
+      // Hazard stripe lip along the floor edge
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(leftWall, floorY, rightWall - leftWall, 8);
+      ctx.clip();
+      ctx.fillStyle = "#232732";
+      ctx.fillRect(leftWall, floorY, rightWall - leftWall, 8);
+      ctx.fillStyle = "rgba(217, 164, 65, 0.36)";
+      for (let hx = leftWall; hx < rightWall; hx += 28) {
+        ctx.beginPath();
+        ctx.moveTo(hx, floorY);
+        ctx.lineTo(hx + 12, floorY);
+        ctx.lineTo(hx + 6, floorY + 8);
+        ctx.lineTo(hx - 6, floorY + 8);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    drawMechanicalFlywheels(ctx) {
+      const wheels = [
+        { x: 280, y: 420, r: 150, teeth: 18, speed: 0.22 },
+        { x: 800, y: 380, r: 190, teeth: 22, speed: -0.18 },
+        { x: 1320, y: 420, r: 150, teeth: 18, speed: 0.22 }
+      ];
+      ctx.save();
+      wheels.forEach((w) => {
+        ctx.save();
+        ctx.translate(w.x, w.y);
+        ctx.rotate(this.time * w.speed);
+        ctx.strokeStyle = "rgba(78, 96, 128, 0.14)";
+        ctx.lineWidth = 18;
+        ctx.beginPath();
+        ctx.arc(0, 0, w.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.lineWidth = 10;
+        for (let i = 0; i < 6; i += 1) {
+          const a = (i * Math.PI) / 3;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(a) * w.r, Math.sin(a) * w.r);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(78, 96, 128, 0.14)";
+        for (let i = 0; i < w.teeth; i += 1) {
+          const a = (i * Math.PI * 2) / w.teeth;
+          ctx.save();
+          ctx.rotate(a);
+          ctx.fillRect(w.r + 6, -7, 16, 14);
+          ctx.restore();
+        }
+        ctx.restore();
+      });
+      ctx.restore();
     }
 
     bakeGrandFoundry(ctx) {

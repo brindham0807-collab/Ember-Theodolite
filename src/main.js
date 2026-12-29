@@ -15,6 +15,7 @@
     updateMovingPlatforms,
     resetMovingPlatforms,
     LavaHazardSystem,
+    ChamberTrapSystem,
     LaserBridgeSystem,
     createMirrors,
     GearSystem,
@@ -69,13 +70,13 @@
   const dirReadoutEl = document.getElementById("dirReadout");
   const hitReadoutEl = document.getElementById("hitReadout");
 
-  // Load persisted progression (L1–L3 unlocked so Phase 9 Underground Forge is playable immediately!)
+  // Load persisted progression (L1–L4 unlocked so Phase 13 Dark Mechanical Chamber is playable immediately!)
   function loadUnlockedLevel() {
     try {
       const raw = Number(window.localStorage.getItem(STORAGE_KEY));
-      return Number.isFinite(raw) && raw >= 3 ? Math.min(levels.length, raw) : 3;
+      return Number.isFinite(raw) && raw >= 4 ? Math.min(levels.length, raw) : 4;
     } catch (_err) {
-      return 3;
+      return 4;
     }
   }
 
@@ -99,11 +100,12 @@
     return backgroundCache.get(level.id);
   }
 
-  // Active level state (boots straight into Level 3 Underground Forge for Phase 9!)
-  let currentLevelIndex = Math.min(2, levels.length - 1);
+  // Active level state (boots straight into Level 4 Dark Mechanical Chamber for Phase 13!)
+  let currentLevelIndex = Math.min(3, levels.length - 1);
   let activeLevel = levels[currentLevelIndex];
   let background = null;
   let hazards = null;
+  let traps = null;
   let bridges = null;
   let puzzle = null;
   let gears = null;
@@ -171,6 +173,7 @@
     lastUnlockedReward = null;
     background = getBackground(activeLevel);
     hazards = new LavaHazardSystem(activeLevel.world.lavaPits);
+    traps = new ChamberTrapSystem(activeLevel.fireTraps, activeLevel.movingObstacles);
     bridges = new LaserBridgeSystem(activeLevel.laserBridges);
     puzzle = new LaserPuzzle(activeLevel.puzzle);
     gears = new GearSystem(activeLevel.gearTrains);
@@ -189,15 +192,17 @@
 
     if (levelSubtitleEl) {
       levelSubtitleEl.textContent =
-        activeLevel.id === 3 ? "LEVEL 3 · PHASE 12" : activeLevel.subtitle;
+        activeLevel.id === 4 ? "LEVEL 4 · PHASE 13" : activeLevel.subtitle;
     }
     if (guideTitleEl) {
       if (activeLevel.id === 1) {
         guideTitleEl.textContent = "Level 1: Blacksmith Workshop";
       } else if (activeLevel.id === 2) {
         guideTitleEl.textContent = "Level 2: Connected Mirror & Gear Challenge";
-      } else {
+      } else if (activeLevel.id === 3) {
         guideTitleEl.textContent = "Level 3: Underground Forge";
+      } else {
+        guideTitleEl.textContent = "Level 4: Dark Mechanical Chamber";
       }
     }
     if (guideWorldLabel) {
@@ -423,6 +428,7 @@
     bridges.reset(platforms);
     gears.reset(platforms);
     hazards.reset();
+    traps.reset();
     resetTimer();
     lastUnlockedReward = null;
     syncHudState();
@@ -556,6 +562,7 @@
     if (input.wasPressed("Digit1")) loadLevel(0);
     if (input.wasPressed("Digit2")) loadLevel(1);
     if (input.wasPressed("Digit3")) loadLevel(2);
+    if (input.wasPressed("Digit4")) loadLevel(3);
     if (input.wasPressed("KeyG")) toggleGrid();
     if (input.wasPressed("KeyR")) resetScene();
     if (input.wasPressed("KeyH")) toggleGuide();
@@ -593,6 +600,7 @@
           players[i].update(dt, input, activeLevel.world, activeLevel.physics, platforms);
         }
         hazards.update(dt, players);
+        traps.update(dt, players);
       }
     }
     updateTimerHud();
@@ -602,11 +610,12 @@
       reflectingIds.add(theodolite.reflections[i].mirrorId);
     }
 
-    // Apply brief volcanic screen shake when falling into lava
-    const shake = hazards.getShakeOffset();
+    // Combine brief camera shake from lava falls or mechanical trap hits
+    const s1 = hazards.getShakeOffset();
+    const s2 = traps.getShakeOffset();
     ctx.save();
     ctx.clearRect(0, 0, activeLevel.world.width, activeLevel.world.height);
-    ctx.translate(shake.x, shake.y);
+    ctx.translate(s1.x + s2.x, s1.y + s2.y);
 
     background.draw(ctx);
     hazards.draw(ctx, activeLevel.world.height);
@@ -615,6 +624,7 @@
     gears.draw(ctx, platforms);
     bridges.draw(ctx);
     drawPlatforms(ctx, platforms, activeLevel.world.floorY, activeLevel.world.ceilingY);
+    traps.draw(ctx);
 
     for (let i = 0; i < players.length; i += 1) {
       players[i].drawSpawnPad(ctx, background.time, state.showGrid);
@@ -634,7 +644,7 @@
     background.drawVignette(ctx);
 
     if (state.showGrid) {
-      drawSetupOverlay(ctx, activeLevel.world, platforms, players, theodolite, puzzle, mirrors);
+      drawSetupOverlay(ctx, activeLevel.world, platforms, players, theodolite, puzzle, mirrors, traps);
     }
 
     ctx.restore();

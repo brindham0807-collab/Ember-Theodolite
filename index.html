@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ember Theodolite — Level 3 · Phase 12: Time Challenge</title>
+  <title>Ember Theodolite — Level 4 · Phase 13: Dark Mechanical Chamber</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -21,7 +21,7 @@
       <header class="hud-top">
         <div class="hud-left">
           <div class="title-badge">
-            <div class="title-kicker" id="levelSubtitle">LEVEL 3 · PHASE 12</div>
+            <div class="title-kicker" id="levelSubtitle">LEVEL 4 · PHASE 13</div>
             <h1>Ember Theodolite</h1>
           </div>
 
@@ -29,7 +29,8 @@
           <div class="level-switcher" role="group" aria-label="Select level">
             <button type="button" class="lvl-btn" data-level="1" title="Level 1: Blacksmith Workshop (1)">L1</button>
             <button type="button" class="lvl-btn" data-level="2" title="Level 2: Grand Foundry Hall (2)">L2</button>
-            <button type="button" class="lvl-btn active" data-level="3" title="Level 3: Underground Forge (3)">L3</button>
+            <button type="button" class="lvl-btn" data-level="3" title="Level 3: Underground Forge (3)">L3</button>
+            <button type="button" class="lvl-btn active" data-level="4" title="Level 4: Dark Mechanical Chamber (4)">L4</button>
           </div>
         </div>
 
@@ -105,22 +106,22 @@
           <li>
             <span class="check-dot" aria-hidden="true">1</span>
             <div>
-              <strong>Lava Pits &amp; Deep Chasms</strong>
-              <small>Stay on the 3 basalt rock islands — falling into bubbling magma respawns you safely on your starting ledge!</small>
+              <strong>Three Puzzle Areas</strong>
+              <small><strong>AREA I</strong> Piston Bay &rarr; <strong>AREA II</strong> Clockwork Core &rarr; <strong>AREA III</strong> Furnace Vault inside a dark steel chamber.</small>
             </div>
           </li>
           <li>
             <span class="check-dot" aria-hidden="true">2</span>
             <div>
-              <strong>Laser-Powered Bridges</strong>
-              <small>Aim the theodolite straight at <strong>BRIDGE W</strong> or <strong>BRIDGE E</strong> (or solve <strong>TARGET A / B</strong>) to materialize hard-light bridges across the chasms!</small>
+              <strong>Fire Traps &amp; Moving Obstacles</strong>
+              <small>Watch the amber pilot warning before cyclic floor flame jets erupt, and time your jumps past sliding hazard rams &amp; pistons!</small>
             </div>
           </li>
           <li>
             <span class="check-dot" aria-hidden="true">3</span>
             <div>
-              <strong>Sequential Moving Gears (1 &rarr; 2 &rarr; 3)</strong>
-              <small>Activate <strong>SEQ 1</strong> (via M1), then the moving <strong>SEQ 2</strong> gear (straight up), then <strong>SEQ 3</strong> (via M2). Out-of-order hits reset the mechanism!</small>
+              <strong>Beat the 90s Clock</strong>
+              <small>Power <strong>AREA I &rarr; AREA II (moving) &rarr; AREA III</strong> in order to raise all bulkhead gates &amp; reach the Exit Door before <code>00:00</code>.</small>
             </div>
           </li>
         </ul>
@@ -182,7 +183,7 @@
         </div>
         <div class="control-pill divider" aria-hidden="true">&bull;</div>
         <div class="control-pill muted">
-          <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>R</kbd> <kbd>H</kbd>
+          <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>R</kbd> <kbd>H</kbd>
         </div>
       </footer>
     </div>
@@ -193,6 +194,7 @@
   <script src="src/input.js"></script>
   <script src="src/background.js"></script>
   <script src="src/hazards.js"></script>
+  <script src="src/traps.js"></script>
   <script src="src/laserBridges.js"></script>
   <script src="src/platforms.js"></script>
   <script src="src/mirrors.js"></script>

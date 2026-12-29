@@ -626,6 +626,226 @@
         { ...PLAYER_TEMPLATES.p1, startX: 112, startY: 744, facing: 1 },
         { ...PLAYER_TEMPLATES.p2, startX: 1280, startY: 744, facing: -1 }
       ]
+    },
+
+    // =========================================================================
+    // LEVEL 4 — Dark Mechanical Chamber (Phase 13: Fire Traps, Moving Obstacles & 3 Areas)
+    // =========================================================================
+    {
+      id: 4,
+      shortName: "L4",
+      title: "Dark Mechanical Chamber",
+      subtitle: "LEVEL 4 · PHASE 13",
+      theme: "mechanical",
+      timeLimit: 90, // seconds
+      world: {
+        width: 1600,
+        height: 900,
+        floorY: 768,
+        leftWall: 64,
+        rightWall: 1536,
+        ceilingY: 72,
+        gridSize: 100
+      },
+      physics: SHARED_PHYSICS,
+      background: {
+        forgeGlow: { x: 280, y: 740, radius: 220 },
+        emberOrigin: { x: 800, y: 750, spreadX: 640 },
+        lanterns: [
+          { x: 280, y: 150, radius: 155 },
+          { x: 800, y: 140, radius: 165 },
+          { x: 1320, y: 150, radius: 155 }
+        ]
+      },
+      // Cyclic fire traps with clear IDLE → WARNING → ACTIVE telegraphing!
+      fireTraps: [
+        { id: "fire-w1", x: 196, y: 768, w: 62, height: 118, idleTime: 1.5, warnTime: 0.65, activeTime: 1.15, phaseOffset: 0 },
+        { id: "fire-c1", x: 604, y: 768, w: 62, height: 124, idleTime: 1.4, warnTime: 0.65, activeTime: 1.2, phaseOffset: 0.8 },
+        { id: "fire-c2", x: 934, y: 768, w: 62, height: 124, idleTime: 1.4, warnTime: 0.65, activeTime: 1.2, phaseOffset: 2.4 },
+        { id: "fire-e1", x: 1152, y: 768, w: 62, height: 118, idleTime: 1.5, warnTime: 0.65, activeTime: 1.15, phaseOffset: 1.2 }
+      ],
+      // Moving mechanical hazard pistons & sliding rams
+      movingObstacles: [
+        {
+          id: "obs-west-piston",
+          label: "Piston W",
+          x: 356,
+          y: 620,
+          w: 58,
+          h: 58,
+          motion: { axis: "y", range: 78, speed: 1.55, phase: 0 }
+        },
+        {
+          id: "obs-center-ram",
+          label: "Hazard Ram",
+          x: 764,
+          y: 650,
+          w: 72,
+          h: 48,
+          motion: { axis: "x", range: 112, speed: 1.4, phase: 0 }
+        },
+        {
+          id: "obs-east-piston",
+          label: "Piston E",
+          x: 1308,
+          y: 616,
+          w: 58,
+          h: 58,
+          motion: { axis: "y", range: 78, speed: 1.55, phase: Math.PI }
+        }
+      ],
+      platforms: [
+        // --- Area I / II / III bulkhead lintels + gear-driven gates ---
+        { id: "m-west-lintel", label: "Bulkhead W", x: 492, y: 568, w: 36, h: 68, type: "solid", style: "wall" },
+        { id: "m-west-gate", label: "Bay I Gate", x: 492, y: 636, w: 36, h: 132, type: "solid", style: "gearGate", linkedTargetId: "m-target-1", accent: "#ff9b42" },
+        { id: "m-east-lintel", label: "Bulkhead E", x: 1074, y: 568, w: 36, h: 68, type: "solid", style: "wall" },
+        { id: "m-east-gate", label: "Vault Gate", x: 1074, y: 636, w: 36, h: 132, type: "solid", style: "gearGate", linkedTargetId: "m-target-3", accent: "#4ecdc4" },
+
+        // --- Suspended steel baffles + linked shutter blocking Area III laser lane ---
+        { id: "m-west-baffle", label: "Steel Baffle", x: 492, y: 210, w: 36, h: 186, type: "solid", style: "baffle" },
+        { id: "m-east-baffle", label: "Steel Baffle", x: 1074, y: 210, w: 36, h: 186, type: "solid", style: "baffle" },
+        { id: "m-east-shutter", label: "Chamber Shutter", badge: "LINKED: 1", x: 1078, y: 396, w: 28, h: 108, type: "solid", style: "gearGate", linkedTargetId: "m-target-1", accent: "#ff9b42" },
+
+        // --- Area I (Piston Bay) platforms ---
+        { id: "m-w-step", label: "Bay Step", x: 108, y: 668, w: 158, h: 18, type: "oneWay", style: "iron" },
+        { id: "m-w-cat", label: "Piston Deck", x: 258, y: 572, w: 170, h: 18, type: "oneWay", style: "iron" },
+        { id: "m-w-loft", label: "Bay Loft", x: 118, y: 478, w: 172, h: 18, type: "oneWay", style: "timber" },
+
+        // --- Area II (Clockwork Core) platforms ---
+        { id: "m-c-left", label: "Core Ledge W", x: 556, y: 604, w: 136, h: 18, type: "oneWay", style: "iron" },
+        { id: "m-c-right", label: "Core Ledge E", x: 908, y: 604, w: 136, h: 18, type: "oneWay", style: "iron" },
+        { id: "m-c-deck", label: "Theodolite Deck", x: 688, y: 506, w: 224, h: 22, type: "oneWay", style: "timber" },
+
+        // --- Area III (Furnace Vault) platforms + moving lift ---
+        { id: "m-e-lift", label: "Vault Lift", x: 1188, y: 590, w: 114, h: 18, type: "oneWay", style: "moving", motion: { axis: "y", range: 76, speed: 1.15, phase: 0 } },
+        { id: "m-e-loft", label: "Vault Loft", x: 1152, y: 478, w: 162, h: 18, type: "oneWay", style: "iron" },
+
+        // --- Final Exit Door blocker inside Area III ---
+        { id: "m-exit-lintel", label: "Exit Lintel", x: 1372, y: 568, w: 34, h: 68, type: "solid", style: "wall" },
+        { id: "m-exit-gate", label: "Exit Gate", x: 1372, y: 636, w: 34, h: 132, type: "solid", style: "gearGate", linkedTargetId: "m-target-3", accent: "#4ecdc4" }
+      ],
+      theodolite: {
+        baseX: 800,
+        baseY: 506,
+        pivotHeight: 56,     // Optical pivot at (800, 450)
+        lensOffset: 34,
+        defaultAngleDeg: 180,
+        rotateSpeedDeg: 90,
+        fineMultiplier: 0.25,
+        laserOn: true,
+        maxRange: 1900,
+        maxBounces: 6,
+        ceilingY: 72,
+        color: "#4ecdc4",
+        coreColor: "#eaffff",
+        controls: {
+          rotateCCW: ["KeyQ"],
+          rotateCW: ["KeyE"],
+          fine: ["ShiftLeft", "ShiftRight"],
+          toggleLaser: ["KeyF"]
+        }
+      },
+      mirrors: [
+        { id: "m-mirror-1", label: "M1", x: 280, y: 450, angleDeg: 120, length: 90 },
+        { id: "m-mirror-2", label: "M2", x: 1320, y: 450, angleDeg: 60, length: 90 }
+      ],
+      gearTrains: [
+        {
+          id: "m-west-train",
+          linkedTargetId: "m-target-1",
+          gateIds: ["m-west-gate", "m-east-shutter"],
+          accent: "#ff9b42",
+          speed: 2.1,
+          winchAnchor: { x: 510, y: 562 },
+          gears: [
+            { x: 280, y: 290, radius: 30, teeth: 14, color: "#d9923f", spokes: 5 },
+            { x: 328, y: 322, radius: 24, teeth: 12, color: "#9da9be", spokes: 4 },
+            { x: 378, y: 352, radius: 28, teeth: 12, color: "#d9a441", spokes: 5 }
+          ]
+        },
+        {
+          id: "m-center-train",
+          linkedTargetId: "m-target-2",
+          followTargetId: "m-target-2",
+          accent: "#ffd166",
+          speed: 2.35,
+          gears: [
+            { x: 752, y: 136, radius: 22, teeth: 10, color: "#d9a441", spokes: 4 },
+            { x: 800, y: 136, radius: 26, teeth: 12, color: "#ffd166", spokes: 4 },
+            { x: 848, y: 136, radius: 22, teeth: 10, color: "#a0aec4", spokes: 4 }
+          ]
+        },
+        {
+          id: "m-east-train",
+          linkedTargetId: "m-target-3",
+          gateIds: ["m-east-gate", "m-exit-gate"],
+          accent: "#4ecdc4",
+          speed: 2.1,
+          winchAnchor: { x: 1092, y: 562 },
+          gears: [
+            { x: 1320, y: 290, radius: 30, teeth: 14, color: "#4ecdc4", spokes: 5 },
+            { x: 1272, y: 322, radius: 24, teeth: 12, color: "#9da9be", spokes: 4 },
+            { x: 1222, y: 352, radius: 28, teeth: 12, color: "#d9a441", spokes: 5 }
+          ]
+        }
+      ],
+      puzzle: {
+        enforceSequence: true,
+        targets: [
+          {
+            id: "m-target-1",
+            order: 1,
+            label: "AREA I",
+            x: 280,
+            y: 214,
+            radius: 26,
+            chargeTime: 0.45,
+            accent: "#ff9b42",
+            conduit: [
+              { x: 280, y: 240 },
+              { x: 280, y: 396 },
+              { x: 1092, y: 396 }
+            ]
+          },
+          {
+            id: "m-target-2",
+            order: 2,
+            label: "AREA II",
+            x: 800,
+            y: 192,
+            radius: 26,
+            chargeTime: 0.45,
+            accent: "#ffd166",
+            motion: { axis: "x", range: 64, speed: 1.05, phase: 0 },
+            conduit: [
+              { x: 800, y: 150 },
+              { x: 1320, y: 150 },
+              { x: 1320, y: 188 }
+            ]
+          },
+          {
+            id: "m-target-3",
+            order: 3,
+            label: "AREA III",
+            x: 1320,
+            y: 214,
+            radius: 26,
+            chargeTime: 0.45,
+            accent: "#4ecdc4",
+            conduit: [
+              { x: 1320, y: 240 },
+              { x: 1320, y: 528 },
+              { x: 1468, y: 528 },
+              { x: 1468, y: 638 }
+            ]
+          }
+        ],
+        exit: { x: 1426, y: 638, w: 84, h: 130 }
+      },
+      players: [
+        { ...PLAYER_TEMPLATES.p1, startX: 116, startY: 768, facing: 1 },
+        { ...PLAYER_TEMPLATES.p2, startX: 1216, startY: 768, facing: -1 }
+      ]
     }
   ];
 
