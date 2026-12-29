@@ -28,6 +28,9 @@
         case "wall":
           drawBrickWall(ctx, p, floorY);
           break;
+        case "gearGate":
+          drawGearGate(ctx, p, floorY);
+          break;
         case "baffle":
           drawIronBaffle(ctx, p, ceil);
           break;
@@ -85,6 +88,70 @@
     ctx.strokeStyle = "#14171f";
     ctx.lineWidth = 2;
     ctx.strokeRect(p.x, p.y, p.w, p.h);
+    ctx.restore();
+  }
+
+  function drawGearGate(ctx, p, floorY) {
+    const closedY = p.closedY !== undefined ? p.closedY : p.y;
+    const closedH = p.closedH !== undefined ? p.closedH : p.h;
+    const open = p.openAmount || 0;
+    const accent = p.accent || "#d9a441";
+
+    ctx.save();
+
+    // Dark recessed iron guide channel behind the sliding portcullis
+    ctx.fillStyle = "rgba(12, 15, 22, 0.45)";
+    ctx.fillRect(p.x + 6, closedY, p.w - 12, closedH);
+
+    // Draw the iron portcullis bars extending down to current `p.h`
+    if (p.h > 4) {
+      const gateBottom = p.y + p.h;
+      const iron = ctx.createLinearGradient(p.x, p.y, p.x + p.w, p.y);
+      iron.addColorStop(0, "#3d4454");
+      iron.addColorStop(0.5, "#252b36");
+      iron.addColorStop(1, "#181c24");
+      ctx.fillStyle = iron;
+      ctx.fillRect(p.x + 3, p.y, p.w - 6, p.h);
+
+      // Vertical heavy iron bars
+      ctx.strokeStyle = "#5b657a";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(p.x + 11, p.y + 2);
+      ctx.lineTo(p.x + 11, gateBottom - 2);
+      ctx.moveTo(p.x + p.w - 11, p.y + 2);
+      ctx.lineTo(p.x + p.w - 11, gateBottom - 2);
+      ctx.stroke();
+
+      // Horizontal lock crossbars
+      ctx.fillStyle = "#1c202a";
+      for (let by = p.y + 24; by < gateBottom - 10; by += 34) {
+        ctx.fillRect(p.x + 1, by, p.w - 2, 7);
+      }
+
+      // Glowing bottom tooth edge & lock stripe
+      ctx.fillStyle = open > 0.08 ? accent : "#ff6b4a";
+      ctx.fillRect(p.x + 2, gateBottom - 6, p.w - 4, 4);
+
+      ctx.strokeStyle = "#11141a";
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(p.x + 3, p.y, p.w - 6, p.h);
+    }
+
+    // Small status indicator lamp mounted on the stone lintel right above the gate
+    ctx.fillStyle = "#1c202a";
+    ctx.beginPath();
+    ctx.roundRect(p.x + p.w / 2 - 8, closedY - 14, 16, 10, 3);
+    ctx.fill();
+    ctx.fillStyle = p.gateOpen ? accent : open > 0.05 ? "#ffd166" : "#ff6b4a";
+    ctx.beginPath();
+    ctx.arc(p.x + p.w / 2, closedY - 9, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Floor threshold strip marking the gate slot
+    ctx.fillStyle = p.gateOpen ? "rgba(78, 205, 196, 0.35)" : "rgba(255, 107, 74, 0.3)";
+    ctx.fillRect(p.x, floorY - 3, p.w, 3);
+
     ctx.restore();
   }
 

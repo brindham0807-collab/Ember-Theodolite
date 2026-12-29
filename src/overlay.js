@@ -62,9 +62,10 @@
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Platform collision boxes
+    // Platform collision boxes (skip retracted open gear gates)
     for (let i = 0; i < platforms.length; i += 1) {
       const p = platforms[i];
+      if (p.style === "gearGate" && p.gateOpen) continue;
       const isSolid = p.type === "solid";
       ctx.save();
       ctx.fillStyle = isSolid

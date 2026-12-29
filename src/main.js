@@ -17,6 +17,7 @@
     BlacksmithBackground,
     drawPlatforms,
     createMirrors,
+    GearSystem,
     LaserPuzzle,
     Theodolite,
     createPlayers,
@@ -67,6 +68,7 @@
   let activeLevel = levels[currentLevelIndex];
   let background = null;
   let puzzle = null;
+  let gears = null;
   let theodolite = null;
   let mirrors = [];
   let players = [];
@@ -91,18 +93,20 @@
     activeLevel = levels[currentLevelIndex];
     background = getBackground(activeLevel);
     puzzle = new LaserPuzzle(activeLevel.puzzle);
+    gears = new GearSystem(activeLevel.gearTrains);
     theodolite = new Theodolite(activeLevel.theodolite);
     mirrors = createMirrors(activeLevel.mirrors);
     selectedMirror = mirrors[0] || null;
     if (selectedMirror) selectedMirror.selected = true;
     players = createPlayers(activeLevel);
     platforms = activeLevel.platforms;
+    gears.reset(platforms);
 
     resizeCanvas();
 
     if (levelSubtitleEl) {
       levelSubtitleEl.textContent =
-        activeLevel.id === 2 ? "LEVEL 2 · PHASE 6" : activeLevel.subtitle;
+        activeLevel.id === 2 ? "LEVEL 2 · PHASE 7" : activeLevel.subtitle;
     }
     levelBtns.forEach((btn) => {
       btn.classList.toggle("active", Number(btn.dataset.level) === activeLevel.id);
@@ -220,6 +224,7 @@
     theodolite.reset();
     mirrors.forEach((m) => m.reset());
     puzzle.reset();
+    gears.reset(platforms);
     syncHudState();
   }
 
@@ -366,11 +371,12 @@
 
     // Update systems
     background.update(dt);
+    theodolite.update(dt, input, activeLevel.world, platforms, players, puzzle.targets, mirrors);
+    puzzle.update(dt, theodolite, players);
+    gears.update(dt, puzzle, platforms);
     for (let i = 0; i < players.length; i += 1) {
       players[i].update(dt, input, activeLevel.world, activeLevel.physics, platforms);
     }
-    theodolite.update(dt, input, activeLevel.world, platforms, players, puzzle.targets, mirrors);
-    puzzle.update(dt, theodolite, players);
 
     // Build set of currently reflecting mirror IDs for visual shimmer
     const reflectingIds = new Set();
@@ -382,8 +388,11 @@
     ctx.clearRect(0, 0, activeLevel.world.width, activeLevel.world.height);
     background.draw(ctx);
 
-    drawPlatforms(ctx, platforms, activeLevel.world.floorY, activeLevel.world.ceilingY);
+    // Draw conduit pipes, exit door & laser targets behind meshing gears
     puzzle.draw(ctx);
+    gears.draw(ctx, platforms);
+
+    drawPlatforms(ctx, platforms, activeLevel.world.floorY, activeLevel.world.ceilingY);
 
     for (let i = 0; i < players.length; i += 1) {
       players[i].drawSpawnPad(ctx, background.time, state.showGrid);

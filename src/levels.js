@@ -132,6 +132,20 @@
           toggleLaser: ["KeyF"]
         }
       },
+      // Rotating brass gear train driven by Level 1's Prism Target
+      gearTrains: [
+        {
+          id: "l1-exit-gears",
+          linkedTargetId: "target-a",
+          accent: "#4ecdc4",
+          speed: 1.9,
+          gears: [
+            { x: 1168, y: 306, radius: 24, teeth: 12, color: "#d9a441", spokes: 4 },
+            { x: 1136, y: 344, radius: 20, teeth: 10, color: "#a0aec4", spokes: 4 },
+            { x: 1172, y: 382, radius: 26, teeth: 14, color: "#d9a441", spokes: 5 }
+          ]
+        }
+      ],
       puzzle: {
         targets: [
           {
@@ -189,9 +203,11 @@
         ]
       },
       platforms: [
-        // --- Solid floor divider walls (split the lower hall into 3 bays) ---
-        { id: "west-divider", label: "West Wall", x: 420, y: 568, w: 36, h: 200, type: "solid", style: "wall" },
-        { id: "east-divider", label: "East Wall", x: 1144, y: 568, w: 36, h: 200, type: "solid", style: "wall" },
+        // --- Solid divider lintels + gear-driven blocked lower doors! ---
+        { id: "west-lintel", label: "West Lintel", x: 420, y: 568, w: 36, h: 68, type: "solid", style: "wall" },
+        { id: "west-gate", label: "West Gate", x: 420, y: 636, w: 36, h: 132, type: "solid", style: "gearGate", linkedTargetId: "target-a", accent: "#ff9b42" },
+        { id: "east-lintel", label: "East Lintel", x: 1144, y: 568, w: 36, h: 68, type: "solid", style: "wall" },
+        { id: "east-gate", label: "East Gate", x: 1144, y: 636, w: 36, h: 132, type: "solid", style: "gearGate", linkedTargetId: "target-b", accent: "#4ecdc4" },
 
         // --- Suspended upper baffles (block direct shots so players learn reflection!) ---
         { id: "west-baffle", label: "Iron Baffle", x: 492, y: 230, w: 34, h: 172, type: "solid", style: "baffle" },
@@ -245,6 +261,36 @@
       mirrors: [
         { id: "mirror-1", label: "M1", x: 280, y: 456, angleDeg: 122, length: 92 },
         { id: "mirror-2", label: "M2", x: 1320, y: 456, angleDeg: 58, length: 92 }
+      ],
+      // Meshing gear trains (Phase 7): Laser target activation spins the gears,
+      // which winch open the blocked West Gate & East Gate!
+      gearTrains: [
+        {
+          id: "west-train",
+          linkedTargetId: "target-a",
+          gateId: "west-gate",
+          accent: "#ff9b42",
+          speed: 1.85,
+          winchAnchor: { x: 438, y: 562 },
+          gears: [
+            { x: 280, y: 318, radius: 30, teeth: 14, color: "#d9923f", spokes: 5 },
+            { x: 326, y: 352, radius: 24, teeth: 12, color: "#9da9be", spokes: 4 },
+            { x: 374, y: 382, radius: 28, teeth: 12, color: "#d9a441", spokes: 5 }
+          ]
+        },
+        {
+          id: "east-train",
+          linkedTargetId: "target-b",
+          gateId: "east-gate",
+          accent: "#4ecdc4",
+          speed: 1.85,
+          winchAnchor: { x: 1162, y: 562 },
+          gears: [
+            { x: 1320, y: 318, radius: 30, teeth: 14, color: "#4ecdc4", spokes: 5 },
+            { x: 1274, y: 352, radius: 24, teeth: 12, color: "#9da9be", spokes: 4 },
+            { x: 1226, y: 382, radius: 28, teeth: 12, color: "#d9a441", spokes: 5 }
+          ]
+        }
       ],
       puzzle: {
         targets: [
