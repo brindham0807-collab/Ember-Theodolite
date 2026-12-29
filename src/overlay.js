@@ -1,16 +1,16 @@
 /**
- * Phase 1 Setup Overlay (Toggle with `G`)
+ * Setup & Collision Overlay (Toggle with `G`)
  *
- * Helps beginners visually inspect the 2D coordinate system:
+ * Helps beginners visually inspect:
  *   - Logical 1280x720 grid lines
- *   - Playable left/right wall boundaries
- *   - Floor plane (`floorY = 586`)
- *   - Player starting position crosshairs & live (x, y) bounding boxes
+ *   - Playable wall boundaries & floor plane (`floorY = 586`)
+ *   - Platform collision boxes (`SOLID` amber / `ONE-WAY` teal)
+ *   - Starting position crosshairs & live player (x, y) + velocity (vx, vy)
  */
 (function () {
   "use strict";
 
-  function drawSetupOverlay(ctx, world, players) {
+  function drawSetupOverlay(ctx, world, platforms, players) {
     const { width, height, floorY, leftWall, rightWall, gridSize } = world;
 
     ctx.save();
@@ -62,14 +62,52 @@
     ctx.stroke();
     ctx.setLineDash([]);
 
+    // Platform collision boxes
+    for (let i = 0; i < platforms.length; i += 1) {
+      const p = platforms[i];
+      const isSolid = p.type === "solid";
+      ctx.save();
+      ctx.fillStyle = isSolid
+        ? "rgba(255, 155, 66, 0.16)"
+        : "rgba(78, 205, 196, 0.14)";
+      ctx.strokeStyle = isSolid
+        ? "rgba(255, 155, 66, 0.95)"
+        : "rgba(78, 205, 196, 0.92)";
+      ctx.lineWidth = 2;
+      if (!isSolid) {
+        ctx.setLineDash([6, 4]);
+      }
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.strokeRect(p.x, p.y, p.w, p.h);
+
+      // Bold top edge for landing surface
+      ctx.setLineDash([]);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x + p.w, p.y);
+      ctx.stroke();
+      ctx.restore();
+
+      const kind = isSolid ? "SOLID" : "1-WAY";
+      const tagY = isSolid ? p.y - 24 : p.y + p.h + 5;
+      drawTag(
+        ctx,
+        p.x + p.w / 2,
+        tagY,
+        `${p.label} · ${kind} (${p.x},${p.y})`,
+        isSolid ? "rgba(255, 155, 66, 0.95)" : "rgba(78, 205, 196, 0.92)",
+        "center"
+      );
+    }
+
     // Labels for walls & floor plane
     drawTag(ctx, leftWall + 8, 128, `leftWall = ${leftWall}`, "rgba(255, 138, 61, 0.9)", false);
     drawTag(ctx, rightWall - 8, 128, `rightWall = ${rightWall}`, "rgba(255, 138, 61, 0.9)", "right");
     drawTag(ctx, width / 2, floorY + 14, `floorY = ${floorY}`, "rgba(78, 205, 196, 0.95)", "center");
 
-    // Starting position crosshairs & live bounding boxes
+    // Starting position crosshairs & live player telemetry
     players.forEach((player) => {
-      // Starting position crosshair
       ctx.strokeStyle = player.palette.accent;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
@@ -90,18 +128,18 @@
 
       // Live player bounding box
       const b = player.getBounds();
-      ctx.strokeStyle = "rgba(244, 233, 214, 0.8)";
+      ctx.strokeStyle = "rgba(244, 233, 214, 0.85)";
       ctx.lineWidth = 1.5;
       ctx.setLineDash([4, 3]);
       ctx.strokeRect(b.left, b.top, player.width, player.height);
       ctx.setLineDash([]);
 
-      // Live coordinate readout cleanly above nameplate
+      const stateText = `${Math.round(player.x)},${Math.round(player.y)} | v(${Math.round(player.vx)},${Math.round(player.vy)})`;
       drawTag(
         ctx,
         player.x,
-        b.top - 64,
-        `(${Math.round(player.x)}, ${Math.round(player.y)})`,
+        Math.max(76, b.top - 64),
+        stateText,
         "#f2c96b",
         "center"
       );
@@ -112,14 +150,14 @@
 
   function drawTag(ctx, x, y, text, borderColor, align) {
     ctx.save();
-    ctx.font = "600 10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.font = "600 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
     const w = ctx.measureText(text).width + 12;
-    const h = 19;
+    const h = 18;
     let drawX = x;
     if (align === "center") drawX = x - w / 2;
     else if (align === "right") drawX = x - w;
 
-    ctx.fillStyle = "rgba(12, 16, 24, 0.84)";
+    ctx.fillStyle = "rgba(12, 16, 24, 0.86)";
     ctx.strokeStyle = borderColor;
     ctx.lineWidth = 1;
     ctx.beginPath();

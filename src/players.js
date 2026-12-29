@@ -1,9 +1,14 @@
 /**
- * Players & Starting Positions
+ * Players, Smooth Movement Physics & Platform Collision
  *
- * Defines both Phase 1 characters standing in the blacksmith workshop:
- *   - P1 Ember      (Apprentice Blacksmith) — starts left at (250, 586)
- *   - P2 Theodolite (Master Surveyor)       — starts right at (1030, 586)
+ * Phase 2 upgrades:
+ *   - Smooth acceleration, ground friction, turn-around boost & air control
+ *   - Coyote time (jump just after leaving a ledge)
+ *   - Jump buffering (press jump slightly before touching down)
+ *   - Variable jump height (release jump early for a short hop)
+ *   - One-way platform landing & drop-through (`S` for P1, `ArrowDown` for P2)
+ *   - Full 4-sided solid AABB collision (e.g. the center Supply Crate)
+ *   - Subtle squash/stretch and warm dust puffs on jump, land & sharp turns
  *
  * Coordinates `(x, y)` represent each player's bottom-center feet position.
  */
@@ -25,6 +30,7 @@
       this.palette = spec.palette;
       this.controls = spec.controls;
 
+      this.dustPuffs = [];
       this.resetToStart();
       this.animTime = spec.id === "p1" ? 0 : 1.7;
       this.walkCycle = 0;
@@ -38,29 +44,109 @@
       this.vy = 0;
       this.facing = this.defaultFacing;
       this.onGround = true;
+      this.standingOn = "floor";
+      this.coyoteTimer = 0;
+      this.jumpBufferTimer = 0;
+      this.dropThroughTimer = 0;
+      this.squashX = 1;
+      this.squashY = 1;
       this.spawnFlash = 1;
+      this.dustPuffs.length = 0;
     }
 
-    update(dt, input, world, physics) {
+    spawnDust(x, y, count, speedScale) {
+      for (let i = 0; i < count; i += 1) {
+        this.dustPuffs.push({
+          x: x + (Math.random() - 0.5) * 18,
+          y: y - 2,
+          vx: (Math.random() - 0.5) * 85 * speedScale,
+          vy: -(18 + Math.random() * 44) * speedScale,
+          size: 2.5 + Math.random() * 3.5,
+          life: 0,
+          maxLife: 0.28 + Math.random() * 0.22
+        });
+      }
+    }
+
+    update(dt, input, world, physics, platforms) {
       this.animTime += dt;
       if (this.spawnFlash > 0) {
         this.spawnFlash = Math.max(0, this.spawnFlash - dt * 1.9);
       }
 
-      // Horizontal input direction (-1, 0, or 1)
+      // Recover squash & stretch smoothly back toward (1, 1)
+      const recover = Math.min(1, dt * 14);
+      this.squashX += (1 - this.squashX) * recover;
+      this.squashY += (1 - this.squashY) * recover;
+
+      // Update local dust puff particles
+      for (let i = this.dustPuffs.length - 1; i >= 0; i -= 1) {
+        const d = this.dustPuffs[i];
+        d.life += dt;
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        d.vx *= 0.92;
+        if (d.life >= d.maxLife) {
+          this.dustPuffs.splice(i, 1);
+        }
+      }
+
+      // Countdown forgiving movement timers
+      if (this.onGround) {
+        this.coyoteTimer = physics.coyoteTime;
+      } else {
+        this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
+      }
+
+      if (input.wasPressed(this.controls.jump)) {
+        this.jumpBufferTimer = physics.jumpBufferTime;
+      } else {
+        this.jumpBufferTimer = Math.max(0, this.jumpBufferTimer - dt);
+      }
+
+      if (this.dropThroughTimer > 0) {
+        this.dropThroughTimer = Math.max(0, this.dropThroughTimer - dt);
+      }
+
+      // Allow dropping cleanly through one-way platforms with Down (`S` / `ArrowDown`)
+      if (
+        this.onGround &&
+        this.standingOn === "oneWay" &&
+        input.isDown(this.controls.down)
+      ) {
+        this.dropThroughTimer = physics.dropThroughTime;
+        this.y += 4;
+        this.vy = Math.max(this.vy, 90);
+        this.onGround = false;
+        this.coyoteTimer = 0;
+        this.standingOn = "air";
+      }
+
+      // --- 1. Smooth horizontal movement ---
       let dir = 0;
       if (input.isDown(this.controls.left)) dir -= 1;
       if (input.isDown(this.controls.right)) dir += 1;
 
-      const accel = this.onGround ? physics.groundAccel : physics.airAccel;
       if (dir !== 0) {
+        const reversing = this.vx !== 0 && Math.sign(this.vx) !== dir;
+        const accel = this.onGround
+          ? physics.groundAccel * (reversing ? physics.turnBoost : 1)
+          : physics.airAccel * (reversing ? 1.35 : 1);
+
+        // Kick up a tiny puff when sharply reversing at speed on the ground
+        if (this.onGround && reversing && Math.abs(this.vx) > 190) {
+          this.spawnDust(this.x - dir * 8, this.y, 3, 0.75);
+        }
+
         this.vx += dir * accel * dt;
         this.facing = dir;
+
         if (Math.abs(this.vx) > physics.moveSpeed) {
           this.vx = dir * physics.moveSpeed;
         }
-      } else if (this.onGround) {
-        const drop = physics.friction * dt;
+      } else {
+        const drag = this.onGround ? physics.groundFriction : physics.airDrag;
+        const drop = drag * dt;
         if (Math.abs(this.vx) <= drop) {
           this.vx = 0;
         } else {
@@ -68,21 +154,35 @@
         }
       }
 
-      // Jump when standing on the floor
-      if (this.onGround && input.wasPressed(this.controls.jump)) {
+      // --- 2. Buffered + Coyote-time Jump ---
+      if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
         this.vy = -physics.jumpVelocity;
         this.onGround = false;
+        this.standingOn = "air";
+        this.coyoteTimer = 0;
+        this.jumpBufferTimer = 0;
+        this.squashX = 0.84;
+        this.squashY = 1.18;
+        this.spawnDust(this.x, this.y, 5, 1.0);
       }
 
-      // Gravity
-      this.vy += physics.gravity * dt;
+      // Variable jump height when jump button is released mid-ascent
+      if (this.vy < -140 && !input.isDown(this.controls.jump)) {
+        this.vy *= Math.pow(physics.jumpCutMultiplier, dt * 16);
+      }
 
-      // Integrate position
-      this.x += this.vx * dt;
-      this.y += this.vy * dt;
+      // --- 3. Gravity ---
+      this.vy = Math.min(physics.maxFallSpeed, this.vy + physics.gravity * dt);
 
-      // Clamp to room walls
+      const wasOnGround = this.onGround;
+      const prevBottom = this.y;
+      const prevTop = this.y - this.height;
       const halfW = this.width / 2;
+
+      // --- 4. Integrate X & resolve solid wall / solid platform collisions ---
+      this.x += this.vx * dt;
+
+      // Room boundaries
       if (this.x - halfW < world.leftWall) {
         this.x = world.leftWall + halfW;
         if (this.vx < 0) this.vx = 0;
@@ -91,16 +191,89 @@
         if (this.vx > 0) this.vx = 0;
       }
 
-      // Clamp to workshop floor
+      // Horizontal push-out against solid platforms (e.g. Supply Crate)
+      for (let i = 0; i < platforms.length; i += 1) {
+        const plat = platforms[i];
+        if (plat.type !== "solid") continue;
+
+        const overlapsY = this.y > plat.y + 4 && this.y - this.height < plat.y + plat.h - 2;
+        if (!overlapsY) continue;
+
+        if (this.x + halfW > plat.x && this.x - halfW < plat.x + plat.w) {
+          if (this.vx > 0) {
+            this.x = plat.x - halfW;
+            this.vx = 0;
+          } else if (this.vx < 0) {
+            this.x = plat.x + plat.w + halfW;
+            this.vx = 0;
+          }
+        }
+      }
+
+      // --- 5. Integrate Y & resolve vertical floor / platform collisions ---
+      this.y += this.vy * dt;
+      this.onGround = false;
+      this.standingOn = "air";
+
+      const pLeft = this.x - halfW + 2;
+      const pRight = this.x + halfW - 2;
+
+      for (let i = 0; i < platforms.length; i += 1) {
+        const plat = platforms[i];
+        const overlapsX = pRight > plat.x && pLeft < plat.x + plat.w;
+        if (!overlapsX) continue;
+
+        if (plat.type === "solid") {
+          // Landing on top of solid platform
+          if (this.vy >= 0 && prevBottom <= plat.y + 8 && this.y >= plat.y) {
+            this.y = plat.y;
+            this.onGround = true;
+            this.standingOn = "solid";
+          } else if (
+            this.vy < 0 &&
+            prevTop >= plat.y + plat.h - 8 &&
+            this.y - this.height <= plat.y + plat.h
+          ) {
+            // Head bump against underside of solid platform
+            this.y = plat.y + plat.h + this.height;
+            this.vy = 0;
+          }
+        } else if (plat.type === "oneWay") {
+          // One-way top landing (skipped briefly when dropping through)
+          if (
+            this.dropThroughTimer <= 0 &&
+            this.vy >= 0 &&
+            prevBottom <= plat.y + 8 &&
+            this.y >= plat.y
+          ) {
+            this.y = plat.y;
+            this.onGround = true;
+            this.standingOn = "oneWay";
+          }
+        }
+      }
+
+      // Main workshop floor
       if (this.y >= world.floorY) {
         this.y = world.floorY;
-        this.vy = 0;
         this.onGround = true;
+        this.standingOn = "floor";
+      }
+
+      // Touchdown squash & dust puff
+      if (this.onGround) {
+        if (!wasOnGround && this.vy > 180) {
+          const impact = Math.min(1, this.vy / 720);
+          this.squashX = 1 + 0.18 * impact;
+          this.squashY = 1 - 0.16 * impact;
+          this.spawnDust(this.x, this.y, 4 + Math.round(impact * 3), 0.7 + impact * 0.6);
+        }
+        this.vy = 0;
       }
 
       // Walk animation clock
-      if (this.onGround && Math.abs(this.vx) > 8) {
-        this.walkCycle += dt * (Math.abs(this.vx) / 28);
+      if (this.onGround && Math.abs(this.vx) > 12) {
+        this.walkCycle += dt * (Math.abs(this.vx) / 26);
       } else {
         this.walkCycle = 0;
       }
@@ -122,7 +295,6 @@
       const baseAlpha = emphasize ? 0.88 : 0.42;
 
       ctx.save();
-      // Subtle floor ring under the starting position
       ctx.strokeStyle = this.palette.accent;
       ctx.globalAlpha = baseAlpha * (0.65 + pulse * 0.35);
       ctx.lineWidth = emphasize ? 2.5 : 1.75;
@@ -130,14 +302,12 @@
       ctx.ellipse(x, y + 3, 38 + pulse * 3, 8.5, 0, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Inner brass medallion fill
       ctx.globalAlpha = emphasize ? 0.24 : 0.12;
       ctx.fillStyle = this.palette.accent;
       ctx.beginPath();
       ctx.ellipse(x, y + 3, 30, 6.2, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Crisp side ticks pointing to exact spawn center
       ctx.globalAlpha = baseAlpha;
       ctx.strokeStyle = this.palette.trim;
       ctx.lineWidth = 2;
@@ -150,24 +320,48 @@
       ctx.restore();
     }
 
-    draw(ctx, floorY) {
-      // Dynamic ground shadow shrinks softly when jumping
-      const heightAboveFloor = Math.max(0, floorY - this.y);
-      const shadowScale = Math.max(0.45, 1 - heightAboveFloor / 260);
+    draw(ctx, floorY, platforms) {
+      // Cast shadow onto the nearest surface directly underneath the player
+      let shadowY = floorY;
+      const halfW = this.width / 2;
+      for (let i = 0; i < platforms.length; i += 1) {
+        const plat = platforms[i];
+        if (this.x + halfW * 0.6 > plat.x && this.x - halfW * 0.6 < plat.x + plat.w) {
+          if (plat.y >= this.y - 2 && plat.y < shadowY) {
+            shadowY = plat.y;
+          }
+        }
+      }
+
+      const heightAboveSurface = Math.max(0, shadowY - this.y);
+      const shadowScale = Math.max(0.42, 1 - heightAboveSurface / 220);
       ctx.save();
       ctx.fillStyle = `rgba(0, 0, 0, ${0.42 * shadowScale})`;
       ctx.beginPath();
-      ctx.ellipse(this.x, floorY + 3, 28 * shadowScale, 7 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.ellipse(this.x, shadowY + 2.5, 26 * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
+      // Warm workshop dust puffs from jump, land, and sharp turns
+      for (let i = 0; i < this.dustPuffs.length; i += 1) {
+        const d = this.dustPuffs[i];
+        const t = d.life / d.maxLife;
+        ctx.save();
+        ctx.fillStyle = `rgba(232, 212, 180, ${(1 - t) * 0.55})`;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.size * (0.7 + t * 0.9), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
       // Subtle motion bob & idle breathing
-      const isMoving = this.onGround && Math.abs(this.vx) > 8;
+      const isMoving = this.onGround && Math.abs(this.vx) > 12;
       const breathe = Math.sin(this.animTime * 3.1) * 1.6;
       const walkBob = isMoving ? Math.abs(Math.sin(this.walkCycle)) * 4.5 : 0;
-      const stride = isMoving ? Math.sin(this.walkCycle) * 9 : 0;
+      const stride = isMoving ? Math.sin(this.walkCycle) * 9.5 : 0;
+      const lean = Math.max(-0.09, Math.min(0.09, this.vx / 3400));
 
-      // Subtle reset ring burst
+      // Reset burst ring
       if (this.spawnFlash > 0) {
         ctx.save();
         ctx.strokeStyle = this.palette.accent;
@@ -182,13 +376,8 @@
 
       ctx.save();
       ctx.translate(this.x, this.y - walkBob);
-      ctx.scale(this.facing, 1);
-
-      // Gentle squash/stretch on jump or land
-      if (!this.onGround) {
-        const stretch = Math.min(0.08, Math.abs(this.vy) / 5500);
-        ctx.scale(1 - stretch * 0.6, 1 + stretch);
-      }
+      ctx.rotate(lean);
+      ctx.scale(this.facing * this.squashX, this.squashY);
 
       if (this.id === "p1") {
         this.drawEmberSprite(ctx, breathe, stride, isMoving);
@@ -198,14 +387,13 @@
 
       ctx.restore();
 
-      // Crisp floating player badge above head
-      this.drawNameplate(ctx, this.x, this.y - this.height - 14 - walkBob);
+      // Floating player badge above head (never mirrored)
+      this.drawNameplate(ctx, this.x, this.y - this.height * this.squashY - 14 - walkBob);
     }
 
     drawEmberSprite(ctx, breathe, stride, isMoving) {
       const p = this.palette;
 
-      // Legs & sturdy blacksmith boots
       ctx.fillStyle = "#2b2428";
       ctx.beginPath();
       ctx.roundRect(-13 - stride * 0.6, -24, 11, 19, 4);
@@ -218,7 +406,6 @@
       ctx.roundRect(1 + stride * 0.6, -9, 16, 9, 4);
       ctx.fill();
 
-      // Back arm holding resting smithing hammer
       ctx.save();
       ctx.translate(-12, -52 + breathe * 0.6);
       ctx.rotate(-0.45 + (isMoving ? -stride * 0.04 : 0));
@@ -228,7 +415,6 @@
       ctx.fill();
       ctx.restore();
 
-      // Torso: Terracotta tunic
       ctx.fillStyle = p.primary;
       ctx.beginPath();
       ctx.roundRect(-16, -60 + breathe * 0.5, 32, 38, 10);
@@ -237,19 +423,16 @@
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Heavy leather smithing apron
       ctx.fillStyle = p.secondary;
       ctx.beginPath();
       ctx.roundRect(-12, -52 + breathe * 0.5, 24, 34, 6);
       ctx.fill();
-      // Apron neck strap & brass belt buckle
       ctx.fillRect(-3, -60 + breathe * 0.5, 6, 10);
       ctx.fillStyle = "#2b1c12";
       ctx.fillRect(-15, -36 + breathe * 0.5, 30, 5);
       ctx.fillStyle = p.trim;
       ctx.fillRect(-4, -37 + breathe * 0.5, 8, 7);
 
-      // Front arm + Smithing hammer
       ctx.save();
       ctx.translate(10, -52 + breathe * 0.5);
       ctx.rotate(isMoving ? stride * 0.05 : Math.sin(this.animTime * 2.2) * 0.05);
@@ -257,10 +440,8 @@
       ctx.beginPath();
       ctx.roundRect(-4, 2, 9, 20, 4);
       ctx.fill();
-      // Glove cuff
       ctx.fillStyle = p.secondary;
       ctx.fillRect(-5, 16, 11, 7);
-      // Hammer handle & head
       ctx.save();
       ctx.translate(2, 18);
       ctx.rotate(-0.62);
@@ -275,7 +456,6 @@
       ctx.restore();
       ctx.restore();
 
-      // Head
       ctx.fillStyle = p.skin;
       ctx.beginPath();
       ctx.arc(1, -70 + breathe * 0.7, 15, 0, Math.PI * 2);
@@ -284,14 +464,12 @@
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Hair tuft & ember bandana
       ctx.fillStyle = p.hair;
       ctx.beginPath();
       ctx.arc(-1, -74 + breathe * 0.7, 15, Math.PI * 0.9, Math.PI * 2.02);
       ctx.fill();
       ctx.fillStyle = p.accent;
       ctx.fillRect(-14, -79 + breathe * 0.7, 30, 6);
-      // Bandana tail fluttering behind
       ctx.beginPath();
       ctx.moveTo(-14, -76 + breathe * 0.7);
       ctx.lineTo(-24, -72 + breathe + Math.sin(this.animTime * 5) * 2);
@@ -300,7 +478,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Brass goggles resting on forehead
       ctx.fillStyle = "#2b211a";
       ctx.fillRect(-10, -83 + breathe * 0.7, 24, 7);
       ctx.fillStyle = p.trim;
@@ -314,7 +491,6 @@
       ctx.arc(9, -80 + breathe * 0.7, 3, 0, Math.PI * 2);
       ctx.fill();
 
-      // Friendly determined eyes & warm blush
       ctx.fillStyle = "#241914";
       ctx.beginPath();
       ctx.arc(5, -69 + breathe * 0.7, 2, 0, Math.PI * 2);
@@ -329,7 +505,6 @@
     drawTheodoliteSprite(ctx, breathe, stride, isMoving) {
       const p = this.palette;
 
-      // Boots & dark slate trousers
       ctx.fillStyle = "#242733";
       ctx.beginPath();
       ctx.roundRect(-13 - stride * 0.6, -24, 11, 19, 4);
@@ -342,7 +517,6 @@
       ctx.roundRect(1 + stride * 0.6, -9, 16, 9, 4);
       ctx.fill();
 
-      // Coat tails swinging slightly
       ctx.fillStyle = "#224f56";
       ctx.beginPath();
       ctx.moveTo(-15, -34 + breathe * 0.5);
@@ -351,7 +525,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Torso: Deep teal-slate surveyor coat
       ctx.fillStyle = p.primary;
       ctx.beginPath();
       ctx.roundRect(-16, -62 + breathe * 0.5, 32, 40, 10);
@@ -360,7 +533,6 @@
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Cream collar & brass buttons
       ctx.fillStyle = "#f0e6d2";
       ctx.beginPath();
       ctx.moveTo(-7, -61 + breathe * 0.5);
@@ -374,7 +546,6 @@
       ctx.arc(0, -34 + breathe * 0.5, 2, 0, Math.PI * 2);
       ctx.fill();
 
-      // Cross-body leather satchel strap & belt
       ctx.strokeStyle = p.secondary;
       ctx.lineWidth = 5;
       ctx.beginPath();
@@ -386,7 +557,6 @@
       ctx.fillStyle = p.trim;
       ctx.fillRect(-4, -35 + breathe * 0.5, 8, 7);
 
-      // Front arm carrying the gleaming brass theodolite instrument
       ctx.save();
       ctx.translate(10, -52 + breathe * 0.5);
       ctx.rotate(isMoving ? stride * 0.04 : Math.sin(this.animTime * 2.1) * 0.03);
@@ -399,10 +569,8 @@
       ctx.arc(1, 18, 5, 0, Math.PI * 2);
       ctx.fill();
 
-      // Brass theodolite scope & protractor arc
       ctx.save();
       ctx.translate(10, 12);
-      // Mounting yoke
       ctx.strokeStyle = p.trim;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -410,14 +578,12 @@
       ctx.lineTo(-6, -4);
       ctx.lineTo(2, -4);
       ctx.stroke();
-      // Telescopic brass barrel
       ctx.fillStyle = p.trim;
       ctx.beginPath();
       ctx.roundRect(-12, -10, 26, 9, 3);
       ctx.fill();
       ctx.fillStyle = "#b5852e";
       ctx.fillRect(-3, -10, 5, 9);
-      // Glowing cyan glass objective lens
       ctx.fillStyle = p.accent;
       ctx.beginPath();
       ctx.arc(14, -5.5, 3.8, 0, Math.PI * 2);
@@ -429,7 +595,6 @@
       ctx.restore();
       ctx.restore();
 
-      // Head
       ctx.fillStyle = p.skin;
       ctx.beginPath();
       ctx.arc(1, -72 + breathe * 0.7, 15, 0, Math.PI * 2);
@@ -438,13 +603,11 @@
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Hair
       ctx.fillStyle = p.hair;
       ctx.beginPath();
       ctx.arc(-1, -75 + breathe * 0.7, 15, Math.PI * 0.88, Math.PI * 1.98);
       ctx.fill();
 
-      // Surveyor peaked cap with brass emblem
       ctx.fillStyle = "#22464e";
       ctx.beginPath();
       ctx.arc(0, -79 + breathe * 0.7, 15, Math.PI, 0, false);
@@ -456,7 +619,6 @@
       ctx.arc(3, -84 + breathe * 0.7, 3.5, 0, Math.PI * 2);
       ctx.fill();
 
-      // Eyes & brass monocle
       ctx.fillStyle = "#1d222b";
       ctx.beginPath();
       ctx.arc(5, -71 + breathe * 0.7, 1.8, 0, Math.PI * 2);

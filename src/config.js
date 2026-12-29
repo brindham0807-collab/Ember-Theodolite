@@ -1,10 +1,10 @@
 /**
- * Ember Theodolite — Level 1 · Phase 1: Game Setup
+ * Ember Theodolite — Level 1 · Phase 2: Player Movement & Platforms
  * Central configuration file.
  *
  * BEGINNER TIP:
- * Tweak world dimensions, floor height, gravity, or player starting positions
- * right here without touching the rest of the game code.
+ * Adjust movement feel, jump height, coyote time, or platform coordinates here
+ * to see how each number changes the game immediately.
  */
 (function () {
   "use strict";
@@ -17,17 +17,24 @@
       floorY: 586,      // Top surface of the blacksmith workshop floor
       leftWall: 56,     // Left playable boundary inside the room
       rightWall: 1224,  // Right playable boundary inside the room
-      gridSize: 80      // Cell spacing for the optional Phase 1 Setup Grid (G)
+      gridSize: 80      // Cell spacing for the optional Setup Grid (G)
     },
 
-    // Basic 2D movement physics
+    // Smooth 2D platformer movement physics
     physics: {
-      gravity: 1580,
-      moveSpeed: 290,
-      groundAccel: 2200,
-      airAccel: 1350,
-      friction: 2050,
-      jumpVelocity: 570
+      gravity: 1600,
+      maxFallSpeed: 880,
+      moveSpeed: 320,
+      groundAccel: 2650,
+      turnBoost: 1.85,     // Extra acceleration when reversing direction on ground
+      groundFriction: 2300,
+      airAccel: 1750,
+      airDrag: 420,
+      jumpVelocity: 640,   // ~128px max jump height (clears ~96px platform tiers easily)
+      jumpCutMultiplier: 0.52, // Variable jump height when releasing jump early
+      coyoteTime: 0.11,    // Seconds after leaving a ledge you can still jump
+      jumpBufferTime: 0.12,// Seconds before landing a jump press is remembered
+      dropThroughTime: 0.22 // Seconds to ignore one-way platforms when dropping
     },
 
     // Blacksmith room ambient effect anchor points
@@ -40,7 +47,73 @@
       ]
     },
 
-    // Players & their Phase 1 starting positions (feet sit directly on floorY)
+    // Workshop platforms & solid collision blocks
+    // type: "oneWay" -> jump up through from below, land on top, press Down to drop
+    // type: "solid"  -> full 4-sided collision (blocks left, right, top & bottom)
+    platforms: [
+      {
+        id: "supply-crate",
+        label: "Supply Crate",
+        x: 606,
+        y: 536,
+        w: 68,
+        h: 50,
+        type: "solid",
+        style: "crate"
+      },
+      {
+        id: "forge-ledge",
+        label: "Iron Ledge",
+        x: 290,
+        y: 482,
+        w: 158,
+        h: 18,
+        type: "oneWay",
+        style: "iron"
+      },
+      {
+        id: "workbench-deck",
+        label: "Workbench",
+        x: 822,
+        y: 486,
+        w: 290,
+        h: 18,
+        type: "oneWay",
+        style: "workbench"
+      },
+      {
+        id: "center-bridge",
+        label: "Center Bridge",
+        x: 526,
+        y: 392,
+        w: 228,
+        h: 20,
+        type: "oneWay",
+        style: "timber"
+      },
+      {
+        id: "left-gallery",
+        label: "West Gallery",
+        x: 168,
+        y: 306,
+        w: 236,
+        h: 20,
+        type: "oneWay",
+        style: "iron"
+      },
+      {
+        id: "right-gallery",
+        label: "East Gallery",
+        x: 876,
+        y: 306,
+        w: 236,
+        h: 20,
+        type: "oneWay",
+        style: "timber"
+      }
+    ],
+
+    // Players & their starting positions (feet sit directly on floorY)
     players: [
       {
         id: "p1",
@@ -50,7 +123,7 @@
         startX: 250,
         startY: 586,
         facing: 1, // 1 = facing right, -1 = facing left
-        width: 48,
+        width: 46,
         height: 88,
         palette: {
           primary: "#d96236",    // Terracotta tunic
@@ -64,7 +137,8 @@
         controls: {
           left: ["KeyA"],
           right: ["KeyD"],
-          jump: ["KeyW", "Space"]
+          jump: ["KeyW", "Space"],
+          down: ["KeyS"]
         }
       },
       {
@@ -75,7 +149,7 @@
         startX: 1030,
         startY: 586,
         facing: -1, // 1 = facing right, -1 = facing left
-        width: 48,
+        width: 46,
         height: 90,
         palette: {
           primary: "#2f6b73",    // Deep slate-teal coat
@@ -89,7 +163,8 @@
         controls: {
           left: ["ArrowLeft"],
           right: ["ArrowRight"],
-          jump: ["ArrowUp"]
+          jump: ["ArrowUp"],
+          down: ["ArrowDown"]
         }
       }
     ]

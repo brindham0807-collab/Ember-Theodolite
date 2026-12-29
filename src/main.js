@@ -1,12 +1,18 @@
 /**
- * Ember Theodolite — Level 1 · Phase 1: Game Setup
+ * Ember Theodolite — Level 1 · Phase 2: Player Movement & Platforms
  * Main bootstrap & game loop.
  */
 (function () {
   "use strict";
 
-  const { config, InputManager, BlacksmithBackground, createPlayers, drawSetupOverlay } =
-    window.EmberGame;
+  const {
+    config,
+    InputManager,
+    BlacksmithBackground,
+    drawPlatforms,
+    createPlayers,
+    drawSetupOverlay
+  } = window.EmberGame;
 
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
@@ -37,10 +43,11 @@
   resizeCanvas();
   window.addEventListener("resize", resizeCanvas);
 
-  // Initialize core Phase 1 systems
+  // Initialize core game systems
   const input = new InputManager();
   const background = new BlacksmithBackground(config);
   const players = createPlayers(config);
+  const platforms = config.platforms;
 
   const state = {
     showGrid: false,
@@ -93,29 +100,32 @@
     // Update systems
     background.update(dt);
     for (let i = 0; i < players.length; i += 1) {
-      players[i].update(dt, input, config.world, config.physics);
+      players[i].update(dt, input, config.world, config.physics, platforms);
     }
 
     // Clear & draw scene in clean painter's order
     ctx.clearRect(0, 0, config.world.width, config.world.height);
     background.draw(ctx);
 
+    // Draw elevated blacksmith platforms & solid supply crate
+    drawPlatforms(ctx, platforms, config.world.floorY);
+
     // Draw brass starting-position floor markers
     for (let i = 0; i < players.length; i += 1) {
       players[i].drawSpawnPad(ctx, background.time, state.showGrid);
     }
 
-    // Draw both players on the workshop floor
+    // Draw both players with platform-aware shadows
     for (let i = 0; i < players.length; i += 1) {
-      players[i].draw(ctx, config.world.floorY);
+      players[i].draw(ctx, config.world.floorY, platforms);
     }
 
     // Subtle atmospheric vignette
     background.drawVignette(ctx);
 
-    // Optional Phase 1 Setup Grid & coordinates overlay
+    // Optional Setup & Collision Overlay
     if (state.showGrid) {
-      drawSetupOverlay(ctx, config.world, players);
+      drawSetupOverlay(ctx, config.world, platforms, players);
     }
 
     input.endFrame();
