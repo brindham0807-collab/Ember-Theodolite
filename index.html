@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ember Theodolite — Level 3 · Phase 11: Moving Gear Sequence</title>
+  <title>Ember Theodolite — Level 3 · Phase 12: Time Challenge</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -21,7 +21,7 @@
       <header class="hud-top">
         <div class="hud-left">
           <div class="title-badge">
-            <div class="title-kicker" id="levelSubtitle">LEVEL 3 · PHASE 11</div>
+            <div class="title-kicker" id="levelSubtitle">LEVEL 3 · PHASE 12</div>
             <h1>Ember Theodolite</h1>
           </div>
 
@@ -61,9 +61,9 @@
             <span class="btn-key">G</span>
             <span>Hitboxes</span>
           </button>
-          <button type="button" id="resetBtn" class="hud-btn" title="Reset puzzle, platforms &amp; players (R)">
+          <button type="button" id="resetBtn" class="hud-btn" title="Restart level &amp; timer (R)">
             <span class="btn-key">R</span>
-            <span>Reset</span>
+            <span>Restart</span>
           </button>
           <button type="button" id="toggleGuideBtn" class="hud-btn" title="Toggle Underground Forge guide (H)">
             <span class="btn-key">H</span>
@@ -74,11 +74,24 @@
 
       <!-- Connected Two-Puzzle Objective Strip -->
       <div class="puzzle-chain" id="puzzleChain" aria-label="Connected puzzle progress">
-        <span class="chain-step" id="stepA">1. M1 &rarr; A</span>
+        <span class="chain-step">SEQ 1</span>
         <span class="chain-arrow" aria-hidden="true">&rarr;</span>
-        <span class="chain-step" id="stepB">2. M2 &rarr; B 🔒</span>
+        <span class="chain-step">SEQ 2 🔒</span>
         <span class="chain-arrow" aria-hidden="true">&rarr;</span>
-        <span class="chain-step" id="stepExit">EXIT LOCKED</span>
+        <span class="chain-step">SEQ 3 🔒</span>
+        <span class="chain-arrow" aria-hidden="true">&rarr;</span>
+        <span class="chain-step">EXIT LOCKED</span>
+      </div>
+
+      <!-- Countdown Timer Pill (Phase 12 Time Challenge) -->
+      <div class="timer-pill" id="timerPill" aria-live="polite" aria-label="Challenge countdown timer">
+        <div class="timer-top">
+          <span class="timer-label">TIME</span>
+          <code id="timerReadout">01:00.0</code>
+        </div>
+        <div class="timer-track">
+          <div class="timer-bar" id="timerBar"></div>
+        </div>
       </div>
 
       <!-- Collapsible Learn-the-Basics Guide Card -->
@@ -125,15 +138,26 @@
         </div>
       </aside>
 
+      <!-- Time's Up Overlay Banner (Phase 12) -->
+      <section class="win-banner timeout-banner" id="timeoutBanner" hidden aria-live="assertive">
+        <div class="win-kicker timeout-kicker">CLOCK EXPIRED · CHALLENGE FAILED</div>
+        <h2 id="timeoutTitle">Time's Up!</h2>
+        <p id="timeoutProgress">Activate all mechanisms before the clock hits 00:00.</p>
+        <div class="win-actions">
+          <button type="button" id="timeoutRestartBtn" class="win-btn danger">Restart Challenge <span class="btn-key">R</span></button>
+        </div>
+      </section>
+
       <!-- Level Complete Banner -->
       <section class="win-banner" id="winBanner" hidden aria-live="polite">
         <div class="win-kicker" id="winKicker">ALL PUZZLES SOLVED · EXIT REACHED</div>
         <h2 id="winTitle">Level 3 Complete!</h2>
         <p><span id="winPlayer">P2 · Theodolite</span> conquered the Underground Forge.</p>
+        <p class="time-note" id="winTimeNote" hidden></p>
         <p class="unlock-note" id="unlockNote" hidden></p>
         <div class="win-actions">
           <button type="button" id="nextLevelBtn" class="win-btn primary" hidden>Next Level &rarr;</button>
-          <button type="button" id="playAgainBtn" class="win-btn">Play Again <span class="btn-key">R</span></button>
+          <button type="button" id="playAgainBtn" class="win-btn">Restart <span class="btn-key">R</span></button>
         </div>
       </section>
 

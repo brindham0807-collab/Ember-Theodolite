@@ -43,9 +43,16 @@
 
   // Connected puzzle status strip elements
   const puzzleChainEl = document.getElementById("puzzleChain");
-  const stepAEl = document.getElementById("stepA");
-  const stepBEl = document.getElementById("stepB");
-  const stepExitEl = document.getElementById("stepExit");
+
+  // Time challenge elements (Phase 12)
+  const timerPillEl = document.getElementById("timerPill");
+  const timerReadoutEl = document.getElementById("timerReadout");
+  const timerBarEl = document.getElementById("timerBar");
+  const timeoutBanner = document.getElementById("timeoutBanner");
+  const timeoutTitleEl = document.getElementById("timeoutTitle");
+  const timeoutProgressEl = document.getElementById("timeoutProgress");
+  const timeoutRestartBtn = document.getElementById("timeoutRestartBtn");
+  const winTimeNoteEl = document.getElementById("winTimeNote");
 
   // Level completion banner elements
   const winBanner = document.getElementById("winBanner");
@@ -109,8 +116,27 @@
   const input = new InputManager();
   const state = {
     showGrid: false,
-    showGuide: false
+    showGuide: false,
+    timeLimit: 0,
+    timeRemaining: 0,
+    elapsed: 0,
+    timeUp: false
   };
+
+  function formatTime(sec) {
+    const clamped = Math.max(0, sec);
+    const mins = Math.floor(clamped / 60);
+    const secs = Math.floor(clamped % 60);
+    const tenths = Math.floor((clamped % 1) * 10);
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${tenths}`;
+  }
+
+  function resetTimer() {
+    state.timeLimit = activeLevel.timeLimit || 0;
+    state.timeRemaining = state.timeLimit;
+    state.elapsed = 0;
+    state.timeUp = false;
+  }
 
   function resizeCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -157,12 +183,13 @@
     resetMovingPlatforms(platforms);
     bridges.reset(platforms);
     gears.reset(platforms);
+    resetTimer();
 
     resizeCanvas();
 
     if (levelSubtitleEl) {
       levelSubtitleEl.textContent =
-        activeLevel.id === 3 ? "LEVEL 3 · PHASE 11" : activeLevel.subtitle;
+        activeLevel.id === 3 ? "LEVEL 3 · PHASE 12" : activeLevel.subtitle;
     }
     if (guideTitleEl) {
       if (activeLevel.id === 1) {
@@ -229,6 +256,12 @@
     if (winBanner && puzzle) {
       winBanner.hidden = !puzzle.completed;
     }
+    if (timeoutBanner) {
+      timeoutBanner.hidden = !state.timeUp;
+    }
+    if (timerPillEl) {
+      timerPillEl.hidden = state.timeLimit <= 0;
+    }
     if (puzzleChainEl && puzzle) {
       puzzleChainEl.hidden = puzzle.targets.length < 2;
     }
@@ -263,6 +296,36 @@
     puzzleChainEl.innerHTML = parts.join("");
   }
 
+  function updateTimerHud() {
+    if (!timerPillEl || state.timeLimit <= 0) return;
+    const pct = Math.max(0, Math.min(100, (state.timeRemaining / state.timeLimit) * 100));
+    if (timerReadoutEl) {
+      timerReadoutEl.textContent = formatTime(state.timeRemaining);
+    }
+    if (timerBarEl) {
+      timerBarEl.style.width = `${pct}%`;
+    }
+    timerPillEl.classList.toggle("warn", state.timeRemaining <= 15 && state.timeRemaining > 8);
+    timerPillEl.classList.toggle("urgent", state.timeRemaining <= 8);
+  }
+
+  function triggerTimeout() {
+    state.timeUp = true;
+    state.timeRemaining = 0;
+    if (timeoutBanner) {
+      if (timeoutTitleEl) {
+        timeoutTitleEl.textContent = `Time's Up!`;
+      }
+      if (timeoutProgressEl) {
+        const done = puzzle.getActiveCount();
+        const total = puzzle.targets.length;
+        timeoutProgressEl.textContent = `Mechanisms activated: ${done}/${total}. Activate all before the clock hits 00:00.`;
+      }
+      timeoutBanner.hidden = false;
+    }
+    updateTimerHud();
+  }
+
   function handleLevelCompletion() {
     const nextIdx = currentLevelIndex + 1;
     if (nextIdx < levels.length) {
@@ -287,6 +350,14 @@
       }
       if (winPlayerEl) {
         winPlayerEl.textContent = puzzle.completedBy || "Player";
+      }
+      if (winTimeNoteEl) {
+        if (state.timeLimit > 0) {
+          winTimeNoteEl.textContent = `Solved in ${state.elapsed.toFixed(1)}s · ${state.timeRemaining.toFixed(1)}s remaining`;
+          winTimeNoteEl.hidden = false;
+        } else {
+          winTimeNoteEl.hidden = true;
+        }
       }
       if (unlockNoteEl) {
         if (lastUnlockedReward) {
@@ -352,6 +423,7 @@
     bridges.reset(platforms);
     gears.reset(platforms);
     hazards.reset();
+    resetTimer();
     lastUnlockedReward = null;
     syncHudState();
   }
@@ -360,7 +432,7 @@
   let dragState = null;
 
   canvas.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || state.timeUp) return;
     const pt = pointerToWorld(event);
     const hit = findMirrorHit(pt);
 
@@ -383,6 +455,7 @@
   });
 
   canvas.addEventListener("pointermove", (event) => {
+    if (state.timeUp) return;
     const pt = pointerToWorld(event);
 
     if (dragState) {
@@ -456,6 +529,9 @@
     syncHudState();
   });
   resetBtn.addEventListener("click", resetScene);
+  if (timeoutRestartBtn) {
+    timeoutRestartBtn.addEventListener("click", resetScene);
+  }
   if (playAgainBtn) {
     playAgainBtn.addEventListener("click", resetScene);
   }
@@ -494,17 +570,32 @@
       }
     }
 
-    // Update systems
+    // Update systems (freeze gameplay if time ran out, keep ambient forge alive)
     background.update(dt);
-    updateMovingPlatforms(platforms, background.time);
-    theodolite.update(dt, input, activeLevel.world, platforms, players, puzzle.targets, mirrors);
-    puzzle.update(dt, theodolite, players);
-    bridges.update(dt, theodolite, puzzle, platforms);
-    gears.update(dt, puzzle, platforms);
-    for (let i = 0; i < players.length; i += 1) {
-      players[i].update(dt, input, activeLevel.world, activeLevel.physics, platforms);
+    if (!state.timeUp) {
+      if (!puzzle.completed) {
+        state.elapsed += dt;
+        if (state.timeLimit > 0) {
+          state.timeRemaining -= dt;
+          if (state.timeRemaining <= 0) {
+            triggerTimeout();
+          }
+        }
+      }
+
+      if (!state.timeUp) {
+        updateMovingPlatforms(platforms, background.time);
+        theodolite.update(dt, input, activeLevel.world, platforms, players, puzzle.targets, mirrors);
+        puzzle.update(dt, theodolite, players);
+        bridges.update(dt, theodolite, puzzle, platforms);
+        gears.update(dt, puzzle, platforms);
+        for (let i = 0; i < players.length; i += 1) {
+          players[i].update(dt, input, activeLevel.world, activeLevel.physics, platforms);
+        }
+        hazards.update(dt, players);
+      }
     }
-    hazards.update(dt, players);
+    updateTimerHud();
 
     const reflectingIds = new Set();
     for (let i = 0; i < theodolite.reflections.length; i += 1) {

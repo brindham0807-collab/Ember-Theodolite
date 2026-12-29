@@ -180,6 +180,7 @@
       title: "Grand Foundry Hall",
       subtitle: "LEVEL 2 · PHASE 5",
       theme: "foundry",
+      timeLimit: 75, // seconds (Phase 12 time challenge)
       world: {
         width: 1600,
         height: 900,
@@ -364,6 +365,7 @@
       title: "Underground Forge",
       subtitle: "LEVEL 3 · PHASE 9",
       theme: "underground",
+      timeLimit: 60, // seconds (Phase 12 timed Underground Forge challenge!)
       world: {
         width: 1600,
         height: 900,

@@ -177,6 +177,126 @@ body {
   background: rgba(255, 92, 64, 0.26);
 }
 
+/* ---------- Countdown Timer Pill (Phase 12) ---------- */
+.timer-pill {
+  position: absolute;
+  top: 72px;
+  right: 16px;
+  min-width: 146px;
+  padding: 6px 11px 7px;
+  border-radius: 10px;
+  background: rgba(16, 20, 29, 0.84);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(217, 164, 65, 0.42);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+  pointer-events: none;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.timer-pill[hidden] {
+  display: none;
+}
+
+.timer-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.timer-label {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--brass-bright);
+}
+
+.timer-pill code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--parchment);
+  letter-spacing: 0.02em;
+}
+
+.timer-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.timer-bar {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4ecdc4, #f2c96b);
+  transition: width 80ms linear;
+}
+
+.timer-pill.warn {
+  border-color: rgba(255, 155, 66, 0.82);
+  box-shadow: 0 0 18px rgba(255, 138, 61, 0.28);
+}
+
+.timer-pill.warn .timer-bar {
+  background: linear-gradient(90deg, #ff7e29, #ffd166);
+}
+
+.timer-pill.urgent {
+  border-color: #ff5c40;
+  box-shadow: 0 0 22px rgba(255, 92, 64, 0.45);
+  animation: timerPulse 0.75s ease-in-out infinite alternate;
+}
+
+.timer-pill.urgent code,
+.timer-pill.urgent .timer-label {
+  color: #ffbfa8;
+}
+
+.timer-pill.urgent .timer-bar {
+  background: #ff5c40;
+}
+
+@keyframes timerPulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.03); }
+}
+
+.timeout-banner {
+  border-color: rgba(255, 92, 64, 0.8);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), 0 0 38px rgba(255, 92, 64, 0.28);
+}
+
+.timeout-kicker {
+  color: #ff8b70;
+}
+
+.win-btn.danger {
+  background: rgba(255, 92, 64, 0.28);
+  border-color: #ff7e62;
+  color: #fff0ea;
+}
+
+.win-btn.danger:hover {
+  background: rgba(255, 92, 64, 0.42);
+}
+
+.time-note {
+  margin: -6px 0 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--brass-bright);
+}
+
+.time-note[hidden] {
+  display: none;
+}
+
 .chain-arrow {
   color: rgba(217, 164, 65, 0.55);
 }
@@ -339,7 +459,7 @@ body {
 /* ---------- Basics Guide Panel ---------- */
 .basics-card {
   position: absolute;
-  top: 70px;
+  top: 126px;
   right: 16px;
   width: min(332px, calc(100% - 32px));
   padding: 14px 16px;
