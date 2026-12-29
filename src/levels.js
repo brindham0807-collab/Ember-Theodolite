@@ -356,58 +356,113 @@
     },
 
     // =========================================================================
-    // LEVEL 3 — Clockwork Vault (Unlocked after completing Level 2!)
+    // LEVEL 3 — Underground Forge (Phase 9: Lava Pits, Chasms & Moving Platforms!)
     // =========================================================================
     {
       id: 3,
       shortName: "L3",
-      title: "Clockwork Vault",
-      subtitle: "LEVEL 3 · UNLOCKED",
-      theme: "foundry",
+      title: "Underground Forge",
+      subtitle: "LEVEL 3 · PHASE 9",
+      theme: "underground",
       world: {
         width: 1600,
         height: 900,
-        floorY: 768,
+        floorY: 744,       // Nominal basalt ledge surface height
         leftWall: 64,
         rightWall: 1536,
-        ceilingY: 72,
-        gridSize: 100
+        ceilingY: 76,
+        gridSize: 100,
+        // Split basalt rock floor creating TWO deep volcanic chasms!
+        floorSegments: [
+          { x: 0, y: 744, w: 388, h: 156 },     // West Basalt Ledge
+          { x: 672, y: 716, w: 256, h: 184 },   // Center Obsidian Island
+          { x: 1212, y: 744, w: 388, h: 156 }   // East Basalt Ledge
+        ],
+        // Lethal molten lava pits inside the chasms
+        lavaPits: [
+          { id: "west-lava", label: "LAVA CHASM", x: 388, y: 832, w: 284 },
+          { id: "east-lava", label: "LAVA CHASM", x: 928, y: 832, w: 284 }
+        ]
       },
       physics: SHARED_PHYSICS,
       background: {
         forgeGlow: { x: 224, y: 585, radius: 340 },
         eastForgeGlow: { x: 1376, y: 585, radius: 310 },
-        emberOrigin: { x: 224, y: 612, spreadX: 108 },
-        eastEmberOrigin: { x: 1376, y: 612, spreadX: 98 },
+        emberOrigin: { x: 530, y: 820, spreadX: 240 },
+        eastEmberOrigin: { x: 1070, y: 820, spreadX: 240 },
         lanterns: [
-          { x: 356, y: 170, radius: 185 },
-          { x: 650, y: 160, radius: 175 },
-          { x: 950, y: 160, radius: 175 },
-          { x: 1244, y: 170, radius: 185 }
+          { x: 270, y: 170, radius: 175 },
+          { x: 650, y: 160, radius: 170 },
+          { x: 950, y: 160, radius: 170 },
+          { x: 1330, y: 170, radius: 175 }
         ]
       },
       platforms: [
-        // Twin vault baffles + connected shutter
-        { id: "v-west-baffle", label: "Iron Baffle", x: 540, y: 210, w: 34, h: 192, type: "solid", style: "baffle" },
-        { id: "v-east-baffle", label: "Iron Baffle", x: 1026, y: 210, w: 34, h: 192, type: "solid", style: "baffle" },
-        { id: "v-east-shutter", label: "Vault Shutter", badge: "LINKED: A", x: 1030, y: 402, w: 26, h: 110, type: "solid", style: "gearGate", linkedTargetId: "v-target-a", accent: "#ff9b42" },
-        // Center solid vault pillar & floor crates
-        { id: "v-left-crate", label: "Vault Crate", x: 470, y: 696, w: 72, h: 72, type: "solid", style: "crate" },
-        { id: "v-right-crate", label: "Vault Crate", x: 1058, y: 696, w: 72, h: 72, type: "solid", style: "crate" },
-        // Elevated stepping decks
-        { id: "v-west-ledge", label: "West Deck", x: 240, y: 664, w: 186, h: 20, type: "oneWay", style: "iron" },
-        { id: "v-west-mid", label: "West Bridge", x: 520, y: 590, w: 150, h: 18, type: "oneWay", style: "timber" },
-        { id: "v-center-deck", label: "Center Deck", x: 688, y: 512, w: 224, h: 22, type: "oneWay", style: "timber" },
-        { id: "v-east-mid", label: "East Bridge", x: 930, y: 590, w: 150, h: 18, type: "oneWay", style: "timber" },
-        { id: "v-east-ledge", label: "East Deck", x: 1174, y: 664, w: 186, h: 20, type: "oneWay", style: "iron" },
-        // Blocked Vault Gate guarding the Exit Door until Target B spins it open!
-        { id: "v-exit-lintel", label: "Vault Lintel", x: 1368, y: 568, w: 36, h: 68, type: "solid", style: "wall" },
-        { id: "v-exit-gate", label: "Vault Gate", x: 1368, y: 636, w: 36, h: 132, type: "solid", style: "gearGate", linkedTargetId: "v-target-b", accent: "#4ecdc4" }
+        // --- Moving Platforms across the lava chasms & up to upper galleries! ---
+        {
+          id: "west-ferry",
+          label: "Lava Ferry W",
+          x: 471,
+          y: 656,
+          w: 118,
+          h: 20,
+          type: "oneWay",
+          style: "moving",
+          motion: { axis: "x", range: 76, speed: 1.15, phase: 0 }
+        },
+        {
+          id: "east-ferry",
+          label: "Lava Ferry E",
+          x: 1011,
+          y: 656,
+          w: 118,
+          h: 20,
+          type: "oneWay",
+          style: "moving",
+          motion: { axis: "x", range: 76, speed: 1.15, phase: Math.PI }
+        },
+        {
+          id: "west-elevator",
+          label: "Forge Lift W",
+          x: 136,
+          y: 576,
+          w: 122,
+          h: 18,
+          type: "oneWay",
+          style: "moving",
+          motion: { axis: "y", range: 78, speed: 1.05, phase: 0 }
+        },
+        {
+          id: "east-elevator",
+          label: "Forge Lift E",
+          x: 1230,
+          y: 576,
+          w: 118,
+          h: 18,
+          type: "oneWay",
+          style: "moving",
+          motion: { axis: "y", range: 78, speed: 1.05, phase: Math.PI }
+        },
+
+        // --- Twin suspended magma baffles + connected shutter ---
+        { id: "v-west-baffle", label: "Basalt Baffle", x: 520, y: 210, w: 34, h: 186, type: "solid", style: "baffle" },
+        { id: "v-east-baffle", label: "Basalt Baffle", x: 1046, y: 210, w: 34, h: 186, type: "solid", style: "baffle" },
+        { id: "v-east-shutter", label: "Vault Shutter", badge: "LINKED: A", x: 1050, y: 396, w: 26, h: 104, type: "solid", style: "gearGate", linkedTargetId: "v-target-a", accent: "#ff9b42" },
+
+        // --- Static basalt & iron ledges ---
+        { id: "v-west-loft", label: "West Loft", x: 240, y: 486, w: 150, h: 18, type: "oneWay", style: "iron" },
+        { id: "v-center-mid", label: "Magma Step", x: 724, y: 608, w: 152, h: 18, type: "oneWay", style: "iron" },
+        { id: "v-center-deck", label: "Theodolite Deck", x: 688, y: 500, w: 224, h: 22, type: "oneWay", style: "timber" },
+        { id: "v-east-loft", label: "East Loft", x: 1210, y: 486, w: 150, h: 18, type: "oneWay", style: "iron" },
+
+        // --- Blocked Vault Gate guarding the Exit Door until Target B spins it open! ---
+        { id: "v-exit-lintel", label: "Vault Lintel", x: 1368, y: 544, w: 36, h: 68, type: "solid", style: "wall" },
+        { id: "v-exit-gate", label: "Vault Gate", x: 1368, y: 612, w: 36, h: 132, type: "solid", style: "gearGate", linkedTargetId: "v-target-b", accent: "#4ecdc4" }
       ],
       theodolite: {
         baseX: 800,
-        baseY: 512,
-        pivotHeight: 56,
+        baseY: 500,
+        pivotHeight: 56,     // Optical pivot at (800, 444)
         lensOffset: 34,
         defaultAngleDeg: 180,
         rotateSpeedDeg: 86,
@@ -415,7 +470,7 @@
         laserOn: true,
         maxRange: 1900,
         maxBounces: 6,
-        ceilingY: 72,
+        ceilingY: 76,
         color: "#4ecdc4",
         coreColor: "#eaffff",
         controls: {
@@ -426,8 +481,8 @@
         }
       },
       mirrors: [
-        { id: "v-mirror-1", label: "M1", x: 360, y: 456, angleDeg: 120, length: 88 },
-        { id: "v-mirror-2", label: "M2", x: 1240, y: 456, angleDeg: 60, length: 88 }
+        { id: "v-mirror-1", label: "M1", x: 300, y: 444, angleDeg: 120, length: 90 },
+        { id: "v-mirror-2", label: "M2", x: 1300, y: 444, angleDeg: 60, length: 90 }
       ],
       gearTrains: [
         {
@@ -437,9 +492,9 @@
           accent: "#ff9b42",
           speed: 2.0,
           gears: [
-            { x: 360, y: 294, radius: 30, teeth: 14, color: "#d9923f", spokes: 5 },
-            { x: 408, y: 326, radius: 24, teeth: 12, color: "#9da9be", spokes: 4 },
-            { x: 458, y: 356, radius: 28, teeth: 12, color: "#d9a441", spokes: 5 }
+            { x: 300, y: 294, radius: 30, teeth: 14, color: "#d9923f", spokes: 5 },
+            { x: 348, y: 326, radius: 24, teeth: 12, color: "#9da9be", spokes: 4 },
+            { x: 398, y: 356, radius: 28, teeth: 12, color: "#d9a441", spokes: 5 }
           ]
         },
         {
@@ -448,11 +503,11 @@
           gateIds: ["v-exit-gate"],
           accent: "#4ecdc4",
           speed: 2.0,
-          winchAnchor: { x: 1386, y: 562 },
+          winchAnchor: { x: 1386, y: 538 },
           gears: [
-            { x: 1240, y: 294, radius: 30, teeth: 14, color: "#4ecdc4", spokes: 5 },
-            { x: 1288, y: 326, radius: 24, teeth: 12, color: "#9da9be", spokes: 4 },
-            { x: 1336, y: 356, radius: 28, teeth: 12, color: "#d9a441", spokes: 5 }
+            { x: 1300, y: 294, radius: 30, teeth: 14, color: "#4ecdc4", spokes: 5 },
+            { x: 1252, y: 326, radius: 24, teeth: 12, color: "#9da9be", spokes: 4 },
+            { x: 1202, y: 356, radius: 28, teeth: 12, color: "#d9a441", spokes: 5 }
           ]
         }
       ],
@@ -461,38 +516,38 @@
           {
             id: "v-target-a",
             label: "TARGET A",
-            x: 360,
+            x: 300,
             y: 224,
             radius: 26,
             chargeTime: 0.55,
             accent: "#ff9b42",
             conduit: [
-              { x: 360, y: 250 },
-              { x: 360, y: 400 },
-              { x: 1043, y: 400 }
+              { x: 300, y: 250 },
+              { x: 300, y: 396 },
+              { x: 1063, y: 396 }
             ]
           },
           {
             id: "v-target-b",
             label: "TARGET B",
-            x: 1240,
+            x: 1300,
             y: 224,
             radius: 26,
             chargeTime: 0.55,
             accent: "#4ecdc4",
             conduit: [
-              { x: 1240, y: 250 },
-              { x: 1240, y: 528 },
-              { x: 1468, y: 528 },
-              { x: 1468, y: 638 }
+              { x: 1300, y: 250 },
+              { x: 1300, y: 518 },
+              { x: 1468, y: 518 },
+              { x: 1468, y: 614 }
             ]
           }
         ],
-        exit: { x: 1426, y: 638, w: 84, h: 130 }
+        exit: { x: 1426, y: 614, w: 84, h: 130 }
       },
       players: [
-        { ...PLAYER_TEMPLATES.p1, startX: 205, startY: 768, facing: 1 },
-        { ...PLAYER_TEMPLATES.p2, startX: 1260, startY: 768, facing: -1 }
+        { ...PLAYER_TEMPLATES.p1, startX: 112, startY: 744, facing: 1 },
+        { ...PLAYER_TEMPLATES.p2, startX: 1280, startY: 744, facing: -1 }
       ]
     }
   ];

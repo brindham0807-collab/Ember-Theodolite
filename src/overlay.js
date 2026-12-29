@@ -52,15 +52,44 @@
     ctx.lineTo(rightWall, floorY);
     ctx.stroke();
 
-    // Ground plane highlight line
-    ctx.strokeStyle = "rgba(78, 205, 196, 0.9)";
-    ctx.setLineDash([8, 6]);
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(0, floorY);
-    ctx.lineTo(width, floorY);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    // Lava chasm danger boxes (Level 3 Underground Forge)
+    if (world.lavaPits && world.lavaPits.length > 0) {
+      for (let i = 0; i < world.lavaPits.length; i += 1) {
+        const pit = world.lavaPits[i];
+        ctx.strokeStyle = "rgba(255, 107, 74, 0.9)";
+        ctx.fillStyle = "rgba(255, 86, 34, 0.14)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.fillRect(pit.x, pit.y, pit.w, height - pit.y);
+        ctx.strokeRect(pit.x, pit.y, pit.w, height - pit.y);
+        ctx.setLineDash([]);
+        drawTag(ctx, pit.x + pit.w / 2, pit.y - 22, `LAVA HAZARD (${pit.x}..${pit.x + pit.w})`, "#ff6b4a", "center");
+      }
+    }
+
+    // Ground plane highlight line (or basalt island top lines)
+    if (world.floorSegments && world.floorSegments.length > 0) {
+      ctx.strokeStyle = "rgba(78, 205, 196, 0.9)";
+      ctx.setLineDash([8, 6]);
+      ctx.lineWidth = 2.5;
+      for (let i = 0; i < world.floorSegments.length; i += 1) {
+        const seg = world.floorSegments[i];
+        ctx.beginPath();
+        ctx.moveTo(seg.x, seg.y);
+        ctx.lineTo(seg.x + seg.w, seg.y);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    } else {
+      ctx.strokeStyle = "rgba(78, 205, 196, 0.9)";
+      ctx.setLineDash([8, 6]);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, floorY);
+      ctx.lineTo(width, floorY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
 
     // Platform collision boxes (skip retracted open gear gates)
     for (let i = 0; i < platforms.length; i += 1) {

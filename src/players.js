@@ -45,6 +45,7 @@
       this.facing = this.defaultFacing;
       this.onGround = true;
       this.standingOn = "floor";
+      this.standingPlatform = null;
       this.coyoteTimer = 0;
       this.jumpBufferTimer = 0;
       this.dropThroughTimer = 0;
@@ -89,6 +90,12 @@
         if (d.life >= d.maxLife) {
           this.dustPuffs.splice(i, 1);
         }
+      }
+
+      // Carry player smoothly when riding a moving platform!
+      if (this.onGround && this.standingPlatform && this.standingPlatform.motion) {
+        this.x += this.standingPlatform.dx || 0;
+        this.y += this.standingPlatform.dy || 0;
       }
 
       // Countdown forgiving movement timers
@@ -191,7 +198,7 @@
         if (this.vx > 0) this.vx = 0;
       }
 
-      // Horizontal push-out against solid platforms (e.g. Supply Crate)
+      // Horizontal push-out against solid platforms (e.g. Supply Crate, Gates)
       for (let i = 0; i < platforms.length; i += 1) {
         const plat = platforms[i];
         if (plat.type !== "solid") continue;
@@ -210,10 +217,29 @@
         }
       }
 
+      // Horizontal push-out against basalt chasm cliff sides
+      if (world.floorSegments && world.floorSegments.length > 0) {
+        for (let i = 0; i < world.floorSegments.length; i += 1) {
+          const seg = world.floorSegments[i];
+          const overlapsY = this.y > seg.y + 10 && this.y - this.height < seg.y + seg.h;
+          if (!overlapsY) continue;
+          if (this.x + halfW > seg.x && this.x - halfW < seg.x + seg.w) {
+            if (this.x < seg.x + seg.w / 2) {
+              this.x = seg.x - halfW;
+              if (this.vx > 0) this.vx = 0;
+            } else {
+              this.x = seg.x + seg.w + halfW;
+              if (this.vx < 0) this.vx = 0;
+            }
+          }
+        }
+      }
+
       // --- 5. Integrate Y & resolve vertical floor / platform collisions ---
       this.y += this.vy * dt;
       this.onGround = false;
       this.standingOn = "air";
+      this.standingPlatform = null;
 
       const pLeft = this.x - halfW + 2;
       const pRight = this.x + halfW - 2;
@@ -229,6 +255,7 @@
             this.y = plat.y;
             this.onGround = true;
             this.standingOn = "solid";
+            this.standingPlatform = plat;
           } else if (
             this.vy < 0 &&
             prevTop >= plat.y + plat.h - 8 &&
@@ -239,25 +266,40 @@
             this.vy = 0;
           }
         } else if (plat.type === "oneWay") {
-          // One-way top landing (skipped briefly when dropping through)
+          // One-way top landing (skipped briefly when dropping through; generous tolerance for downward elevators!)
+          const topMargin = plat.motion && plat.dy ? Math.max(8, Math.abs(plat.dy) + 8) : 8;
           if (
             this.dropThroughTimer <= 0 &&
             this.vy >= 0 &&
-            prevBottom <= plat.y + 8 &&
+            prevBottom <= plat.y + topMargin &&
             this.y >= plat.y
           ) {
             this.y = plat.y;
             this.onGround = true;
             this.standingOn = "oneWay";
+            this.standingPlatform = plat;
           }
         }
       }
 
-      // Main workshop floor
-      if (this.y >= world.floorY) {
+      // Main floor — supports either solid basalt floorSegments (with chasms!) or single flat floorY
+      if (world.floorSegments && world.floorSegments.length > 0) {
+        for (let i = 0; i < world.floorSegments.length; i += 1) {
+          const seg = world.floorSegments[i];
+          const overlapsX = pRight > seg.x && pLeft < seg.x + seg.w;
+          if (!overlapsX) continue;
+          if (this.vy >= 0 && prevBottom <= seg.y + 12 && this.y >= seg.y) {
+            this.y = seg.y;
+            this.onGround = true;
+            this.standingOn = "floor";
+            this.standingPlatform = null;
+          }
+        }
+      } else if (this.y >= world.floorY) {
         this.y = world.floorY;
         this.onGround = true;
         this.standingOn = "floor";
+        this.standingPlatform = null;
       }
 
       // Touchdown squash & dust puff
@@ -320,12 +362,23 @@
       ctx.restore();
     }
 
-    draw(ctx, floorY, platforms) {
+    draw(ctx, floorY, platforms, floorSegments) {
       // Cast shadow onto the nearest surface directly underneath the player
-      let shadowY = floorY;
+      let shadowY = floorSegments && floorSegments.length > 0 ? 1200 : floorY;
       const halfW = this.width / 2;
+      if (floorSegments && floorSegments.length > 0) {
+        for (let i = 0; i < floorSegments.length; i += 1) {
+          const seg = floorSegments[i];
+          if (this.x + halfW * 0.5 > seg.x && this.x - halfW * 0.5 < seg.x + seg.w) {
+            if (seg.y >= this.y - 2 && seg.y < shadowY) {
+              shadowY = seg.y;
+            }
+          }
+        }
+      }
       for (let i = 0; i < platforms.length; i += 1) {
         const plat = platforms[i];
+        if (plat.type === "openGate") continue;
         if (this.x + halfW * 0.6 > plat.x && this.x - halfW * 0.6 < plat.x + plat.w) {
           if (plat.y >= this.y - 2 && plat.y < shadowY) {
             shadowY = plat.y;
@@ -333,14 +386,16 @@
         }
       }
 
-      const heightAboveSurface = Math.max(0, shadowY - this.y);
-      const shadowScale = Math.max(0.42, 1 - heightAboveSurface / 220);
-      ctx.save();
-      ctx.fillStyle = `rgba(0, 0, 0, ${0.42 * shadowScale})`;
-      ctx.beginPath();
-      ctx.ellipse(this.x, shadowY + 2.5, 26 * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      if (shadowY < 1000) {
+        const heightAboveSurface = Math.max(0, shadowY - this.y);
+        const shadowScale = Math.max(0.42, 1 - heightAboveSurface / 220);
+        ctx.save();
+        ctx.fillStyle = `rgba(0, 0, 0, ${0.42 * shadowScale})`;
+        ctx.beginPath();
+        ctx.ellipse(this.x, shadowY + 2.5, 26 * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
 
       // Warm workshop dust puffs from jump, land, and sharp turns
       for (let i = 0; i < this.dustPuffs.length; i += 1) {

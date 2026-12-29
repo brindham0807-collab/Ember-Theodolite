@@ -33,6 +33,8 @@
       const bCtx = this.staticLayer.getContext("2d");
       if (this.theme === "foundry") {
         this.bakeGrandFoundry(bCtx);
+      } else if (this.theme === "underground") {
+        this.bakeUndergroundForge(bCtx);
       } else {
         this.bakeStaticRoom(bCtx);
       }
@@ -140,7 +142,7 @@
       // 2. Cool moonlight beam(s) from arched window(s)
       if (this.theme === "foundry") {
         this.drawFoundryMoonBeams(ctx);
-      } else {
+      } else if (this.theme === "workshop") {
         this.drawMoonBeam(ctx);
       }
 
@@ -148,10 +150,12 @@
       if (this.theme === "foundry") {
         this.drawForgeFireAt(ctx, this.config.background.forgeGlow.x, this.world.floorY - 94, 340, 1.15);
         this.drawForgeFireAt(ctx, this.config.background.eastForgeGlow.x, this.world.floorY - 94, 310, 1.05);
-      } else {
+      } else if (this.theme === "workshop") {
         this.drawForgeFire(ctx);
       }
-      this.drawSmoke(ctx);
+      if (this.theme !== "underground") {
+        this.drawSmoke(ctx);
+      }
       this.drawEmbers(ctx);
 
       // 4. Hanging iron lanterns with subtle sway & warm halos
@@ -160,7 +164,7 @@
       // 5. Water shimmer inside quenching barrel (workshop) or molten crucible (foundry)
       if (this.theme === "foundry") {
         this.drawCrucibleGlow(ctx);
-      } else {
+      } else if (this.theme === "workshop") {
         this.drawBarrelShimmer(ctx);
       }
 
@@ -168,10 +172,157 @@
       this.drawDust(ctx);
 
       // 7. Subtle warm floor light pool(s) from the forge(s)
-      this.drawForgeFloorBounce(ctx);
+      if (this.theme === "workshop" || this.theme === "foundry") {
+        this.drawForgeFloorBounce(ctx);
+      }
       if (this.theme === "foundry") {
         this.drawEastFloorBounce(ctx);
       }
+    }
+
+    bakeUndergroundForge(ctx) {
+      const { width, height, leftWall, rightWall, ceilingY, floorSegments } = this.world;
+      const rand = seededRandom(3319);
+
+      // Deep volcanic cavern gradient
+      const bg = ctx.createLinearGradient(0, 0, 0, height);
+      bg.addColorStop(0, "#100c14");
+      bg.addColorStop(0.45, "#1e1620");
+      bg.addColorStop(0.76, "#2c1718");
+      bg.addColorStop(1, "#3b130b");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, width, height);
+
+      // Distant volcanic rock strata bands
+      for (let i = 0; i < 14; i += 1) {
+        const y = ceilingY + i * 52;
+        ctx.fillStyle = i % 2 === 0 ? "rgba(38, 26, 32, 0.45)" : "rgba(22, 14, 22, 0.45)";
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        for (let x = 0; x <= width; x += 120) {
+          ctx.lineTo(x, y + (rand() - 0.5) * 24);
+        }
+        ctx.lineTo(width, y + 60);
+        ctx.lineTo(0, y + 60);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Distant glowing lava fissures carved into the deep cavern background
+      ctx.strokeStyle = "rgba(255, 112, 34, 0.22)";
+      ctx.lineWidth = 4;
+      [
+        [[460, 420], [500, 520], [488, 630], [520, 740]],
+        [[1120, 390], [1085, 510], [1106, 620], [1072, 740]]
+      ].forEach((pts) => {
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let k = 1; k < pts.length; k += 1) ctx.lineTo(pts[k][0], pts[k][1]);
+        ctx.stroke();
+      });
+
+      // Heavy iron mining support arches in background
+      [388, 672, 928, 1212].forEach((ax) => {
+        ctx.fillStyle = "#1d1a22";
+        ctx.fillRect(ax - 12, ceilingY, 24, 680);
+        ctx.fillStyle = "rgba(255, 140, 50, 0.08)";
+        ctx.fillRect(ax - 12, ceilingY, 3, 680);
+      });
+
+      // Jagged cave ceiling with hanging basalt stalactites
+      ctx.fillStyle = "#120f17";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(width, 0);
+      ctx.lineTo(width, ceilingY + 14);
+      for (let x = width; x >= 0; x -= 44) {
+        const spike = rand() < 0.35 ? 24 + rand() * 38 : rand() * 14;
+        ctx.lineTo(x, ceilingY + spike);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      // Side jagged basalt canyon walls framing playable bounds
+      const drawRockWall = (isLeft) => {
+        ctx.fillStyle = "#18121a";
+        ctx.beginPath();
+        if (isLeft) {
+          ctx.moveTo(0, 0);
+          ctx.lineTo(leftWall - 2, 0);
+          for (let y = 0; y <= height; y += 64) {
+            ctx.lineTo(leftWall - 2 + (rand() - 0.5) * 6, y);
+          }
+          ctx.lineTo(0, height);
+        } else {
+          ctx.moveTo(width, 0);
+          ctx.lineTo(rightWall + 2, 0);
+          for (let y = 0; y <= height; y += 64) {
+            ctx.lineTo(rightWall + 2 + (rand() - 0.5) * 6, y);
+          }
+          ctx.lineTo(width, height);
+        }
+        ctx.closePath();
+        ctx.fill();
+      };
+      drawRockWall(true);
+      drawRockWall(false);
+
+      // Draw deep basalt rock islands & chasm cliff walls!
+      (floorSegments || []).forEach((seg) => {
+        // Dark volcanic rock cliff descending down into the magma chasm
+        const cliff = ctx.createLinearGradient(0, seg.y, 0, height);
+        cliff.addColorStop(0, "#3a3136");
+        cliff.addColorStop(0.24, "#281f24");
+        cliff.addColorStop(0.7, "#1c1317");
+        cliff.addColorStop(1, "#33140c");
+        ctx.fillStyle = cliff;
+        ctx.fillRect(seg.x, seg.y, seg.w, seg.h);
+
+        // Basalt stone bricks / rock texture across the island face
+        ctx.strokeStyle = "rgba(10, 8, 12, 0.52)";
+        ctx.lineWidth = 2;
+        for (let ry = seg.y + 28; ry < height; ry += 32) {
+          ctx.beginPath();
+          ctx.moveTo(seg.x, ry);
+          ctx.lineTo(seg.x + seg.w, ry);
+          ctx.stroke();
+        }
+        for (let rx = seg.x + 56; rx < seg.x + seg.w; rx += 64) {
+          ctx.beginPath();
+          ctx.moveTo(rx, seg.y + 8);
+          ctx.lineTo(rx + (rand() - 0.5) * 8, height);
+          ctx.stroke();
+        }
+
+        // Crisp safe walking-surface top slab
+        ctx.fillStyle = "#5c504f";
+        ctx.fillRect(seg.x, seg.y, seg.w, 8);
+        ctx.fillStyle = "rgba(255, 198, 130, 0.28)";
+        ctx.fillRect(seg.x, seg.y, seg.w, 2.5);
+
+        // Fiery edge glow from the lava chasms lighting the cliff sides
+        if (seg.x > 0) {
+          const leftGlow = ctx.createLinearGradient(seg.x, 0, seg.x + 28, 0);
+          leftGlow.addColorStop(0, "rgba(255, 122, 34, 0.34)");
+          leftGlow.addColorStop(1, "rgba(255, 122, 34, 0)");
+          ctx.fillStyle = leftGlow;
+          ctx.fillRect(seg.x, seg.y + 8, 28, seg.h - 8);
+        }
+        if (seg.x + seg.w < width) {
+          const rightGlow = ctx.createLinearGradient(seg.x + seg.w, 0, seg.x + seg.w - 28, 0);
+          rightGlow.addColorStop(0, "rgba(255, 122, 34, 0.34)");
+          rightGlow.addColorStop(1, "rgba(255, 122, 34, 0)");
+          ctx.fillStyle = rightGlow;
+          ctx.fillRect(seg.x + seg.w - 28, seg.y + 8, 28, seg.h - 8);
+        }
+      });
+
+      // Dramatic central magma forge arch glow behind center island
+      const archGlow = ctx.createRadialGradient(800, 620, 20, 800, 620, 260);
+      archGlow.addColorStop(0, "rgba(255, 122, 34, 0.16)");
+      archGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = archGlow;
+      ctx.fillRect(540, 360, 520, 380);
     }
 
     bakeGrandFoundry(ctx) {

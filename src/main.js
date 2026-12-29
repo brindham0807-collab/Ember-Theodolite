@@ -12,6 +12,9 @@
     InputManager,
     BlacksmithBackground,
     drawPlatforms,
+    updateMovingPlatforms,
+    resetMovingPlatforms,
+    LavaHazardSystem,
     createMirrors,
     GearSystem,
     LaserPuzzle,
@@ -58,13 +61,13 @@
   const dirReadoutEl = document.getElementById("dirReadout");
   const hitReadoutEl = document.getElementById("hitReadout");
 
-  // Load persisted progression (L1 & L2 unlocked by default; L3 unlocks after beating L2!)
+  // Load persisted progression (L1–L3 unlocked so Phase 9 Underground Forge is playable immediately!)
   function loadUnlockedLevel() {
     try {
       const raw = Number(window.localStorage.getItem(STORAGE_KEY));
-      return Number.isFinite(raw) && raw >= 2 ? Math.min(levels.length, raw) : 2;
+      return Number.isFinite(raw) && raw >= 3 ? Math.min(levels.length, raw) : 3;
     } catch (_err) {
-      return 2;
+      return 3;
     }
   }
 
@@ -88,10 +91,11 @@
     return backgroundCache.get(level.id);
   }
 
-  // Active level state (boots straight into Level 2 challenge)
-  let currentLevelIndex = Math.min(1, levels.length - 1);
+  // Active level state (boots straight into Level 3 Underground Forge for Phase 9!)
+  let currentLevelIndex = Math.min(2, levels.length - 1);
   let activeLevel = levels[currentLevelIndex];
   let background = null;
+  let hazards = null;
   let puzzle = null;
   let gears = null;
   let theodolite = null;
@@ -138,6 +142,7 @@
     activeLevel = targetLevel;
     lastUnlockedReward = null;
     background = getBackground(activeLevel);
+    hazards = new LavaHazardSystem(activeLevel.world.lavaPits);
     puzzle = new LaserPuzzle(activeLevel.puzzle);
     gears = new GearSystem(activeLevel.gearTrains);
     theodolite = new Theodolite(activeLevel.theodolite);
@@ -146,13 +151,14 @@
     if (selectedMirror) selectedMirror.selected = true;
     players = createPlayers(activeLevel);
     platforms = activeLevel.platforms;
+    resetMovingPlatforms(platforms);
     gears.reset(platforms);
 
     resizeCanvas();
 
     if (levelSubtitleEl) {
       levelSubtitleEl.textContent =
-        activeLevel.id === 2 ? "LEVEL 2 · PHASE 8" : activeLevel.subtitle;
+        activeLevel.id === 3 ? "LEVEL 3 · PHASE 9" : activeLevel.subtitle;
     }
     if (guideTitleEl) {
       if (activeLevel.id === 1) {
@@ -160,7 +166,7 @@
       } else if (activeLevel.id === 2) {
         guideTitleEl.textContent = "Level 2: Connected Mirror & Gear Challenge";
       } else {
-        guideTitleEl.textContent = "Level 3: Clockwork Vault";
+        guideTitleEl.textContent = "Level 3: Underground Forge";
       }
     }
     if (guideWorldLabel) {
@@ -337,7 +343,9 @@
     theodolite.reset();
     mirrors.forEach((m) => m.reset());
     puzzle.reset();
+    resetMovingPlatforms(platforms);
     gears.reset(platforms);
+    hazards.reset();
     lastUnlockedReward = null;
     syncHudState();
   }
@@ -482,21 +490,28 @@
 
     // Update systems
     background.update(dt);
+    updateMovingPlatforms(platforms, background.time);
     theodolite.update(dt, input, activeLevel.world, platforms, players, puzzle.targets, mirrors);
     puzzle.update(dt, theodolite, players);
     gears.update(dt, puzzle, platforms);
     for (let i = 0; i < players.length; i += 1) {
       players[i].update(dt, input, activeLevel.world, activeLevel.physics, platforms);
     }
+    hazards.update(dt, players);
 
     const reflectingIds = new Set();
     for (let i = 0; i < theodolite.reflections.length; i += 1) {
       reflectingIds.add(theodolite.reflections[i].mirrorId);
     }
 
-    // Render scene
+    // Apply brief volcanic screen shake when falling into lava
+    const shake = hazards.getShakeOffset();
+    ctx.save();
     ctx.clearRect(0, 0, activeLevel.world.width, activeLevel.world.height);
+    ctx.translate(shake.x, shake.y);
+
     background.draw(ctx);
+    hazards.draw(ctx, activeLevel.world.height);
 
     puzzle.draw(ctx);
     gears.draw(ctx, platforms);
@@ -509,7 +524,7 @@
     theodolite.drawInstrument(ctx);
 
     for (let i = 0; i < players.length; i += 1) {
-      players[i].draw(ctx, activeLevel.world.floorY, platforms);
+      players[i].draw(ctx, activeLevel.world.floorY, platforms, activeLevel.world.floorSegments);
     }
 
     theodolite.drawLaser(ctx);
@@ -522,6 +537,8 @@
     if (state.showGrid) {
       drawSetupOverlay(ctx, activeLevel.world, platforms, players, theodolite, puzzle, mirrors);
     }
+
+    ctx.restore();
 
     updateTheodoliteReadout();
     input.endFrame();

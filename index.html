@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ember Theodolite — Level 2 · Phase 8: Connected Challenge</title>
+  <title>Ember Theodolite — Level 3 · Phase 9: Underground Forge</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -14,22 +14,22 @@
         id="gameCanvas"
         width="1600"
         height="900"
-        aria-label="Ember Theodolite 2D connected mirror and gear puzzle canvas"
+        aria-label="Ember Theodolite 2D underground forge puzzle canvas"
       ></canvas>
 
       <!-- Minimal HUD Overlay -->
       <header class="hud-top">
         <div class="hud-left">
           <div class="title-badge">
-            <div class="title-kicker" id="levelSubtitle">LEVEL 2 · PHASE 8</div>
+            <div class="title-kicker" id="levelSubtitle">LEVEL 3 · PHASE 9</div>
             <h1>Ember Theodolite</h1>
           </div>
 
-          <!-- Level Switcher (L3 unlocks after completing Level 2!) -->
+          <!-- Level Switcher -->
           <div class="level-switcher" role="group" aria-label="Select level">
             <button type="button" class="lvl-btn" data-level="1" title="Level 1: Blacksmith Workshop (1)">L1</button>
-            <button type="button" class="lvl-btn active" data-level="2" title="Level 2: Grand Foundry Hall (2)">L2</button>
-            <button type="button" class="lvl-btn locked" data-level="3" disabled title="Complete Level 2 to unlock Level 3">L3 🔒</button>
+            <button type="button" class="lvl-btn" data-level="2" title="Level 2: Grand Foundry Hall (2)">L2</button>
+            <button type="button" class="lvl-btn active" data-level="3" title="Level 3: Underground Forge (3)">L3</button>
           </div>
         </div>
 
@@ -57,22 +57,22 @@
             <span class="btn-key">F</span>
             <span>Laser</span>
           </button>
-          <button type="button" id="toggleGridBtn" class="hud-btn" title="Toggle grid, hitboxes &amp; normals (G)">
+          <button type="button" id="toggleGridBtn" class="hud-btn" title="Toggle grid, hitboxes &amp; lava hazards (G)">
             <span class="btn-key">G</span>
             <span>Hitboxes</span>
           </button>
-          <button type="button" id="resetBtn" class="hud-btn" title="Reset puzzle, mirrors &amp; gears (R)">
+          <button type="button" id="resetBtn" class="hud-btn" title="Reset puzzle, platforms &amp; players (R)">
             <span class="btn-key">R</span>
             <span>Reset</span>
           </button>
-          <button type="button" id="toggleGuideBtn" class="hud-btn" title="Toggle challenge guide (H)">
+          <button type="button" id="toggleGuideBtn" class="hud-btn" title="Toggle Underground Forge guide (H)">
             <span class="btn-key">H</span>
             <span>Guide</span>
           </button>
         </nav>
       </header>
 
-      <!-- Connected Two-Puzzle Objective Strip (visible on L2 & L3) -->
+      <!-- Connected Two-Puzzle Objective Strip -->
       <div class="puzzle-chain" id="puzzleChain" aria-label="Connected puzzle progress">
         <span class="chain-step" id="stepA">1. M1 &rarr; A</span>
         <span class="chain-arrow" aria-hidden="true">&rarr;</span>
@@ -84,7 +84,7 @@
       <!-- Collapsible Learn-the-Basics Guide Card -->
       <aside class="basics-card" id="basicsCard" hidden aria-label="Level learning guide">
         <div class="basics-header">
-          <h2 id="guideTitle">Level 2: Connected Mirror &amp; Gear Challenge</h2>
+          <h2 id="guideTitle">Level 3: Underground Forge</h2>
           <button type="button" id="closeGuideBtn" class="close-btn" aria-label="Close guide">&times;</button>
         </div>
         <p class="basics-subtitle">Room: <code id="guideWorldLabel">1600×900</code> &middot; <strong id="guideTargetsLabel">2 Connected Targets + 2 Mirrors</strong></p>
@@ -92,22 +92,22 @@
           <li>
             <span class="check-dot" aria-hidden="true">1</span>
             <div>
-              <strong>Puzzle 1 — Open the East Shutter</strong>
-              <small>Rotate <strong>M1</strong> to <code>135°</code> (aim <code>180° W</code>) to light <strong>TARGET A</strong>. Its gears raise <strong>West Gate</strong> <em>and</em> the <strong>Laser Shutter</strong> blocking Puzzle 2!</small>
+              <strong>Lava Pits &amp; Deep Chasms</strong>
+              <small>Stay on the 3 basalt rock islands — falling into bubbling magma respawns you safely on your starting ledge!</small>
             </div>
           </li>
           <li>
             <span class="check-dot" aria-hidden="true">2</span>
             <div>
-              <strong>Puzzle 2 — Unlock the Exit</strong>
-              <small>Aim right (<code>0° E</code>) through the opened shutter into <strong>M2</strong>, rotate to <code>45°</code> to hit <strong>TARGET B</strong>, spin the East gears &amp; open the <strong>Exit Door</strong>!</small>
+              <strong>Moving Platforms &amp; Elevators</strong>
+              <small>Ride the horizontal <strong>Lava Ferries</strong> across both chasms and the vertical <strong>Forge Lifts</strong> up to the upper lofts.</small>
             </div>
           </li>
           <li>
             <span class="check-dot" aria-hidden="true">3</span>
             <div>
-              <strong>Unlock Level 3</strong>
-              <small>Walk either player into the glowing open exit to unlock <strong>Level 3: Clockwork Vault</strong>!</small>
+              <strong>Solve the Mirror &amp; Gear Chain</strong>
+              <small>Rotate <strong>M1</strong> to <code>135°</code> to open the shutter, then aim right and rotate <strong>M2</strong> to <code>45°</code> to raise the <strong>Vault Gate</strong> &amp; escape!</small>
             </div>
           </li>
         </ul>
@@ -115,24 +115,24 @@
           <div>
             <span class="swatch p1"></span>
             <span>P1 Start:</span>
-            <code id="p1StartLabel">(205, 768)</code>
+            <code id="p1StartLabel">(112, 744)</code>
           </div>
           <div>
             <span class="swatch p2"></span>
             <span>P2 Start:</span>
-            <code id="p2StartLabel">(1300, 768)</code>
+            <code id="p2StartLabel">(1280, 744)</code>
           </div>
         </div>
       </aside>
 
-      <!-- Level Complete & Next Level Unlock Banner -->
+      <!-- Level Complete Banner -->
       <section class="win-banner" id="winBanner" hidden aria-live="polite">
         <div class="win-kicker" id="winKicker">ALL PUZZLES SOLVED · EXIT REACHED</div>
-        <h2 id="winTitle">Level 2 Complete!</h2>
-        <p><span id="winPlayer">P2 · Theodolite</span> escaped through the unlocked foundry door.</p>
+        <h2 id="winTitle">Level 3 Complete!</h2>
+        <p><span id="winPlayer">P2 · Theodolite</span> conquered the Underground Forge.</p>
         <p class="unlock-note" id="unlockNote" hidden></p>
         <div class="win-actions">
-          <button type="button" id="nextLevelBtn" class="win-btn primary" hidden>Play Level 3 &rarr;</button>
+          <button type="button" id="nextLevelBtn" class="win-btn primary" hidden>Next Level &rarr;</button>
           <button type="button" id="playAgainBtn" class="win-btn">Play Again <span class="btn-key">R</span></button>
         </div>
       </section>
@@ -168,6 +168,7 @@
   <script src="src/levels.js"></script>
   <script src="src/input.js"></script>
   <script src="src/background.js"></script>
+  <script src="src/hazards.js"></script>
   <script src="src/platforms.js"></script>
   <script src="src/mirrors.js"></script>
   <script src="src/gears.js"></script>

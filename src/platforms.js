@@ -14,11 +14,52 @@
 (function () {
   "use strict";
 
+  function updateMovingPlatforms(platforms, time) {
+    for (let i = 0; i < platforms.length; i += 1) {
+      const p = platforms[i];
+      if (!p.motion) continue;
+
+      if (p.baseX === undefined) {
+        p.baseX = p.x;
+        p.baseY = p.y;
+      }
+
+      const prevX = p.x;
+      const prevY = p.y;
+      const offset = Math.sin(time * p.motion.speed + (p.motion.phase || 0)) * p.motion.range;
+
+      if (p.motion.axis === "x") {
+        p.x = p.baseX + offset;
+      } else if (p.motion.axis === "y") {
+        p.y = p.baseY + offset;
+      }
+
+      p.dx = p.x - prevX;
+      p.dy = p.y - prevY;
+    }
+  }
+
+  function resetMovingPlatforms(platforms) {
+    for (let i = 0; i < platforms.length; i += 1) {
+      const p = platforms[i];
+      if (!p.motion) continue;
+      if (p.baseX !== undefined) {
+        p.x = p.baseX;
+        p.y = p.baseY;
+      }
+      p.dx = 0;
+      p.dy = 0;
+    }
+  }
+
   function drawPlatforms(ctx, platforms, floorY, ceilingY) {
     const ceil = ceilingY || 64;
     for (let i = 0; i < platforms.length; i += 1) {
       const p = platforms[i];
       switch (p.style) {
+        case "moving":
+          drawMovingPlatform(ctx, p);
+          break;
         case "crate":
           drawSupplyCrate(ctx, p, floorY);
           break;
@@ -88,6 +129,109 @@
     ctx.strokeStyle = "#14171f";
     ctx.lineWidth = 2;
     ctx.strokeRect(p.x, p.y, p.w, p.h);
+    ctx.restore();
+  }
+
+  function drawMovingPlatform(ctx, p) {
+    const baseX = p.baseX !== undefined ? p.baseX : p.x;
+    const baseY = p.baseY !== undefined ? p.baseY : p.y;
+    const m = p.motion;
+
+    ctx.save();
+
+    // Draw visible bolted guide rail showing the platform's exact travel path
+    if (m) {
+      ctx.strokeStyle = "rgba(22, 24, 34, 0.85)";
+      ctx.lineWidth = 8;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      if (m.axis === "x") {
+        const y = baseY + p.h / 2;
+        ctx.moveTo(baseX + p.w * 0.25 - m.range, y);
+        ctx.lineTo(baseX + p.w * 0.75 + m.range, y);
+      } else {
+        const x = baseX + p.w / 2;
+        ctx.moveTo(x, baseY - m.range + 4);
+        ctx.lineTo(x, baseY + m.range + p.h - 4);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(217, 164, 65, 0.35)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // End bumper stops
+      ctx.fillStyle = "#5c482c";
+      if (m.axis === "x") {
+        const y = baseY + p.h / 2;
+        ctx.beginPath();
+        ctx.arc(baseX + p.w * 0.25 - m.range, y, 5, 0, Math.PI * 2);
+        ctx.arc(baseX + p.w * 0.75 + m.range, y, 5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const x = baseX + p.w / 2;
+        ctx.beginPath();
+        ctx.arc(x, baseY - m.range + 4, 5, 0, Math.PI * 2);
+        ctx.arc(x, baseY + m.range + p.h - 4, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Soft glowing magma rim underneath ferry/elevator
+    ctx.fillStyle = "rgba(255, 138, 61, 0.22)";
+    ctx.fillRect(p.x + 6, p.y + p.h, p.w - 12, 6);
+
+    // Heavy riveted iron & brass carrier deck
+    const grad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
+    grad.addColorStop(0, "#5c667a");
+    grad.addColorStop(0.45, "#343b4a");
+    grad.addColorStop(1, "#1c202a");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(p.x, p.y, p.w, p.h, 4);
+    ctx.fill();
+
+    // Brass safety end caps
+    ctx.fillStyle = "#d9a441";
+    ctx.fillRect(p.x + 1, p.y + 1, 9, p.h - 2);
+    ctx.fillRect(p.x + p.w - 10, p.y + 1, 9, p.h - 2);
+
+    // Top warm walking-surface highlight
+    ctx.fillStyle = "rgba(255, 224, 150, 0.45)";
+    ctx.fillRect(p.x + 2, p.y + 1, p.w - 4, 3);
+
+    // Amber directional chevron indicator in center
+    ctx.fillStyle = "#ff9b42";
+    const cx = p.x + p.w / 2;
+    const cy = p.y + p.h / 2 + 1;
+    if (m && m.axis === "x") {
+      ctx.beginPath();
+      ctx.moveTo(cx - 12, cy);
+      ctx.lineTo(cx - 6, cy - 4);
+      ctx.lineTo(cx - 6, cy + 4);
+      ctx.moveTo(cx + 12, cy);
+      ctx.lineTo(cx + 6, cy - 4);
+      ctx.lineTo(cx + 6, cy + 4);
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 5);
+      ctx.lineTo(cx - 4.5, cy);
+      ctx.lineTo(cx + 4.5, cy);
+      ctx.moveTo(cx, cy + 6);
+      ctx.lineTo(cx - 4.5, cy + 1);
+      ctx.lineTo(cx + 4.5, cy + 1);
+      ctx.fill();
+    }
+
+    ctx.strokeStyle = "#14171f";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(p.x, p.y, p.w, p.h, 4);
+    ctx.stroke();
+
     ctx.restore();
   }
 
@@ -452,4 +596,6 @@
 
   window.EmberGame = window.EmberGame || {};
   window.EmberGame.drawPlatforms = drawPlatforms;
+  window.EmberGame.updateMovingPlatforms = updateMovingPlatforms;
+  window.EmberGame.resetMovingPlatforms = resetMovingPlatforms;
 })();
