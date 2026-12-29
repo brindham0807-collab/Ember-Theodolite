@@ -17,6 +17,8 @@
       this.spec = spec;
       this.exit = spec.exit;
       this.enforceSequence = Boolean(spec.enforceSequence);
+      this.requireSimultaneous = Boolean(spec.requireSimultaneous);
+      this.syncCharge = 0;
       this.targets = (spec.targets || []).map((t, idx) => ({
         ...t,
         baseX: t.x,
@@ -44,6 +46,7 @@
         t.active = false;
       });
       this.nextOrder = 1;
+      this.syncCharge = 0;
       this.solved = false;
       this.doorOpen = 0;
       this.completed = false;
@@ -59,6 +62,7 @@
         t.active = false;
       });
       this.nextOrder = 1;
+      this.syncCharge = 0;
       this.solved = false;
       this.errorFlash = 1.6;
       this.errorMessage = `WRONG ORDER! RESET — HIT #1 FIRST`;
@@ -93,11 +97,20 @@
       }
     }
 
-    update(dt, theodolite, players) {
+    update(dt, theodoliteOrHitSet, players) {
       this.time += dt;
       if (this.errorFlash > 0) {
         this.errorFlash = Math.max(0, this.errorFlash - dt);
       }
+
+      const hitSet =
+        theodoliteOrHitSet instanceof Set
+          ? theodoliteOrHitSet
+          : new Set(
+              theodoliteOrHitSet && theodoliteOrHitSet.laserOn && theodoliteOrHitSet.ray.hitTargetId
+                ? [theodoliteOrHitSet.ray.hitTargetId]
+                : []
+            );
 
       // Move oscillating gear-node targets (e.g. Level 3's moving SEQ 2 gear!)
       for (let i = 0; i < this.targets.length; i += 1) {
@@ -123,11 +136,19 @@
         }
       }
 
-      // Update every laser target
-      const hitId = theodolite.laserOn ? theodolite.ray.hitTargetId : null;
+      // Update every laser target (supports simultaneous multi-source OR sequential 1→2→3!)
+      let simultaneousHitCount = 0;
       for (let i = 0; i < this.targets.length; i += 1) {
         const t = this.targets[i];
-        t.isBeingHit = hitId === t.id;
+        t.isBeingHit = hitSet.has(t.id);
+        if (t.isBeingHit) simultaneousHitCount += 1;
+
+        if (this.requireSimultaneous) {
+          if (!this.solved && t.isBeingHit && Math.random() < dt * 12) {
+            this.spawnBurst(t.x, t.y, t.accent, 1, 70);
+          }
+          continue;
+        }
 
         if (!t.active) {
           if (t.isBeingHit) {
@@ -152,6 +173,29 @@
             }
           } else {
             t.charge = Math.max(0, t.charge - dt * 0.85);
+          }
+        }
+      }
+
+      // Charge ALL targets together when every target is illuminated simultaneously!
+      if (this.requireSimultaneous && !this.solved && this.targets.length > 0) {
+        if (simultaneousHitCount === this.targets.length) {
+          this.syncCharge = Math.min(1, this.syncCharge + dt / 0.65);
+          for (let i = 0; i < this.targets.length; i += 1) {
+            this.targets[i].charge = this.syncCharge;
+          }
+          if (this.syncCharge >= 1) {
+            this.targets.forEach((t) => {
+              t.active = true;
+              t.charge = 1;
+              this.spawnBurst(t.x, t.y, t.accent, 20, 185);
+              this.spawnBurst(t.x, t.y, "#f2c96b", 12, 140);
+            });
+          }
+        } else {
+          this.syncCharge = Math.max(0, this.syncCharge - dt * 0.8);
+          for (let i = 0; i < this.targets.length; i += 1) {
+            this.targets[i].charge = this.syncCharge;
           }
         }
       }

@@ -22,13 +22,14 @@
     handleKeyDown(event) {
       const code = event.code;
 
-      // Prevent arrow keys and Space from scrolling the page
+      // Prevent arrow keys, Space, and Tab from scrolling or losing focus
       if (
         code === "ArrowUp" ||
         code === "ArrowDown" ||
         code === "ArrowLeft" ||
         code === "ArrowRight" ||
-        code === "Space"
+        code === "Space" ||
+        code === "Tab"
       ) {
         event.preventDefault();
       }

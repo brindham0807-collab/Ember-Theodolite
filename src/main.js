@@ -110,6 +110,9 @@
   let puzzle = null;
   let gears = null;
   let theodolite = null;
+  let extraLasers = [];
+  let allLasers = [];
+  let activeLaserIndex = 0;
   let mirrors = [];
   let players = [];
   let platforms = [];
@@ -178,6 +181,10 @@
     puzzle = new LaserPuzzle(activeLevel.puzzle);
     gears = new GearSystem(activeLevel.gearTrains);
     theodolite = new Theodolite(activeLevel.theodolite);
+    extraLasers = (activeLevel.extraLasers || []).map((spec) => new Theodolite(spec));
+    allLasers = [theodolite, ...extraLasers];
+    activeLaserIndex = 0;
+    syncActiveLaser();
     mirrors = createMirrors(activeLevel.mirrors);
     selectedMirror = mirrors[0] || null;
     if (selectedMirror) selectedMirror.selected = true;
@@ -192,7 +199,7 @@
 
     if (levelSubtitleEl) {
       levelSubtitleEl.textContent =
-        activeLevel.id === 4 ? "LEVEL 4 · PHASE 13" : activeLevel.subtitle;
+        activeLevel.id === 4 ? "LEVEL 4 · PHASE 14" : activeLevel.subtitle;
     }
     if (guideTitleEl) {
       if (activeLevel.id === 1) {
@@ -232,6 +239,31 @@
       x: ((event.clientX - rect.left) / rect.width) * activeLevel.world.width,
       y: ((event.clientY - rect.top) / rect.height) * activeLevel.world.height
     };
+  }
+
+  function syncActiveLaser() {
+    for (let i = 0; i < allLasers.length; i += 1) {
+      allLasers[i].selected = i === activeLaserIndex;
+    }
+  }
+
+  function cycleActiveLaser() {
+    if (allLasers.length <= 1) return;
+    activeLaserIndex = (activeLaserIndex + 1) % allLasers.length;
+    syncActiveLaser();
+  }
+
+  function getActiveLaser() {
+    return allLasers[activeLaserIndex] || theodolite;
+  }
+
+  function findLaserHit(pt) {
+    for (let i = allLasers.length - 1; i >= 0; i -= 1) {
+      if (allLasers[i].hitTest(pt.x, pt.y)) {
+        return i;
+      }
+    }
+    return -1;
   }
 
   function findMirrorHit(pt) {
@@ -278,6 +310,22 @@
 
   function updatePuzzleChainHud() {
     if (!puzzleChainEl || puzzle.targets.length < 2) return;
+
+    if (puzzle.requireSimultaneous) {
+      let hitCount = 0;
+      for (let i = 0; i < puzzle.targets.length; i += 1) {
+        const t = puzzle.targets[i];
+        if (t.isBeingHit || t.active) hitCount += 1;
+        const cls = t.active ? "chain-step done" : t.isBeingHit ? "chain-step unlocked" : "chain-step";
+        const icon = t.active ? " ✓" : t.isBeingHit ? " ●" : "";
+        parts.push(`<span class="${cls}">${t.label}${icon}</span>`);
+      }
+      const syncCls = puzzle.solved ? "chain-step done" : hitCount === puzzle.targets.length ? "chain-step unlocked" : "chain-step";
+      parts.push(`<span class="chain-arrow" aria-hidden="true">|</span>`);
+      parts.push(`<span class="${syncCls}">${puzzle.solved ? "EXIT OPEN ✓" : `SYNC ${hitCount}/${puzzle.targets.length}`}</span>`);
+      puzzleChainEl.innerHTML = parts.join("");
+      return;
+    }
 
     // Build dynamic sequence steps for both 2-target (L2) and 3-target sequence (L3)
     const parts = [];
@@ -386,7 +434,8 @@
   }
 
   function updateTheodoliteReadout() {
-    const t = theodolite.getTelemetry();
+    const active = getActiveLaser();
+    const t = active.getTelemetry();
     if (laserDotEl) {
       laserDotEl.classList.toggle("off", !t.laserOn);
     }
@@ -394,7 +443,8 @@
       toggleLaserBtn.classList.toggle("active", t.laserOn);
     }
     if (angleReadoutEl) {
-      angleReadoutEl.textContent = `${t.angleDeg.toFixed(1)}° ${t.cardinal}`;
+      const prefix = allLasers.length > 1 ? `${active.label} · ` : "";
+      angleReadoutEl.textContent = `${prefix}${t.angleDeg.toFixed(1)}° ${t.cardinal}`;
     }
     if (dirReadoutEl) {
       dirReadoutEl.textContent = `(${t.dirX.toFixed(2)}, ${t.dirY.toFixed(2)})`;
@@ -421,7 +471,7 @@
 
   function resetScene() {
     players.forEach((player) => player.resetToStart());
-    theodolite.reset();
+    allLasers.forEach((l) => l.reset());
     mirrors.forEach((m) => m.reset());
     puzzle.reset();
     resetMovingPlatforms(platforms);
@@ -454,8 +504,13 @@
       };
       canvas.style.cursor = "grabbing";
     } else {
-      dragState = { kind: "aim" };
-      theodolite.aimAt(pt.x, pt.y);
+      const laserIdx = findLaserHit(pt);
+      if (laserIdx !== -1) {
+        activeLaserIndex = laserIdx;
+        syncActiveLaser();
+      }
+      dragState = { kind: "aim", laser: getActiveLaser() };
+      dragState.laser.aimAt(pt.x, pt.y);
       canvas.style.cursor = "crosshair";
     }
   });
@@ -472,7 +527,7 @@
       } else if (dragState.kind === "rotate") {
         dragState.mirror.aimAngleToward(pt.x, pt.y);
       } else if (dragState.kind === "aim") {
-        theodolite.aimAt(pt.x, pt.y);
+        (dragState.laser || getActiveLaser()).aimAt(pt.x, pt.y);
       }
       return;
     }
@@ -524,7 +579,7 @@
 
   if (toggleLaserBtn) {
     toggleLaserBtn.addEventListener("click", () => {
-      theodolite.toggleLaser();
+      getActiveLaser().toggleLaser();
       syncHudState();
     });
   }
@@ -563,6 +618,7 @@
     if (input.wasPressed("Digit2")) loadLevel(1);
     if (input.wasPressed("Digit3")) loadLevel(2);
     if (input.wasPressed("Digit4")) loadLevel(3);
+    if (input.wasPressed("Tab")) cycleActiveLaser();
     if (input.wasPressed("KeyG")) toggleGrid();
     if (input.wasPressed("KeyR")) resetScene();
     if (input.wasPressed("KeyH")) toggleGuide();
@@ -592,8 +648,24 @@
 
       if (!state.timeUp) {
         updateMovingPlatforms(platforms, background.time);
-        theodolite.update(dt, input, activeLevel.world, platforms, players, puzzle.targets, mirrors);
-        puzzle.update(dt, theodolite, players);
+        const hitTargetIds = new Set();
+        for (let i = 0; i < allLasers.length; i += 1) {
+          const laser = allLasers[i];
+          laser.update(
+            dt,
+            input,
+            activeLevel.world,
+            platforms,
+            players,
+            puzzle.targets,
+            mirrors,
+            i === activeLaserIndex
+          );
+          if (laser.laserOn && laser.ray.hitTargetId) {
+            hitTargetIds.add(laser.ray.hitTargetId);
+          }
+        }
+        puzzle.update(dt, hitTargetIds, players);
         bridges.update(dt, theodolite, puzzle, platforms);
         gears.update(dt, puzzle, platforms);
         for (let i = 0; i < players.length; i += 1) {
@@ -606,8 +678,10 @@
     updateTimerHud();
 
     const reflectingIds = new Set();
-    for (let i = 0; i < theodolite.reflections.length; i += 1) {
-      reflectingIds.add(theodolite.reflections[i].mirrorId);
+    for (let l = 0; l < allLasers.length; l += 1) {
+      for (let i = 0; i < allLasers[l].reflections.length; i += 1) {
+        reflectingIds.add(allLasers[l].reflections[i].mirrorId);
+      }
     }
 
     // Combine brief camera shake from lava falls or mechanical trap hits
@@ -630,13 +704,17 @@
       players[i].drawSpawnPad(ctx, background.time, state.showGrid);
     }
 
-    theodolite.drawInstrument(ctx);
+    for (let i = 0; i < allLasers.length; i += 1) {
+      allLasers[i].drawInstrument(ctx);
+    }
 
     for (let i = 0; i < players.length; i += 1) {
       players[i].draw(ctx, activeLevel.world.floorY, platforms, activeLevel.world.floorSegments);
     }
 
-    theodolite.drawLaser(ctx);
+    for (let i = 0; i < allLasers.length; i += 1) {
+      allLasers[i].drawLaser(ctx);
+    }
     for (let i = 0; i < mirrors.length; i += 1) {
       mirrors[i].draw(ctx, background.time, reflectingIds.has(mirrors[i].id));
     }

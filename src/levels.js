@@ -701,10 +701,9 @@
         { id: "m-east-lintel", label: "Bulkhead E", x: 1074, y: 568, w: 36, h: 68, type: "solid", style: "wall" },
         { id: "m-east-gate", label: "Vault Gate", x: 1074, y: 636, w: 36, h: 132, type: "solid", style: "gearGate", linkedTargetId: "m-target-3", accent: "#4ecdc4" },
 
-        // --- Suspended steel baffles + linked shutter blocking Area III laser lane ---
+        // --- Suspended steel baffles ---
         { id: "m-west-baffle", label: "Steel Baffle", x: 492, y: 210, w: 36, h: 186, type: "solid", style: "baffle" },
         { id: "m-east-baffle", label: "Steel Baffle", x: 1074, y: 210, w: 36, h: 186, type: "solid", style: "baffle" },
-        { id: "m-east-shutter", label: "Chamber Shutter", badge: "LINKED: 1", x: 1078, y: 396, w: 28, h: 108, type: "solid", style: "gearGate", linkedTargetId: "m-target-1", accent: "#ff9b42" },
 
         // --- Area I (Piston Bay) platforms ---
         { id: "m-w-step", label: "Bay Step", x: 108, y: 668, w: 158, h: 18, type: "oneWay", style: "iron" },
@@ -725,11 +724,13 @@
         { id: "m-exit-gate", label: "Exit Gate", x: 1372, y: 636, w: 34, h: 132, type: "solid", style: "gearGate", linkedTargetId: "m-target-3", accent: "#4ecdc4" }
       ],
       theodolite: {
+        id: "t1",
+        label: "T1",
         baseX: 800,
         baseY: 506,
         pivotHeight: 56,     // Optical pivot at (800, 450)
         lensOffset: 34,
-        defaultAngleDeg: 180,
+        defaultAngleDeg: 90, // Aims straight up toward AREA II moving target!
         rotateSpeedDeg: 90,
         fineMultiplier: 0.25,
         laserOn: true,
@@ -745,15 +746,70 @@
           toggleLaser: ["KeyF"]
         }
       },
+      // Additional simultaneous laser sources (Phase 14: Multiple Laser Paths!)
+      extraLasers: [
+        {
+          id: "s1",
+          label: "S1",
+          isAuxiliary: true,
+          baseX: 84,
+          baseY: 520,
+          lensOffset: 24,
+          defaultAngleDeg: 0,    // Fires East into Mirror M1!
+          rotateSpeedDeg: 78,
+          fineMultiplier: 0.25,
+          laserOn: true,
+          maxRange: 1900,
+          maxBounces: 6,
+          ceilingY: 72,
+          color: "#ff9b42",      // Distinct amber West laser path
+          coreColor: "#fff4d6",
+          controls: {
+            rotateCCW: ["KeyQ"],
+            rotateCW: ["KeyE"],
+            fine: ["ShiftLeft", "ShiftRight"],
+            toggleLaser: ["KeyF"]
+          }
+        },
+        {
+          id: "s2",
+          label: "S2",
+          isAuxiliary: true,
+          baseX: 1516,
+          baseY: 520,
+          lensOffset: 24,
+          defaultAngleDeg: 180,  // Fires West into Mirror M2!
+          rotateSpeedDeg: 78,
+          fineMultiplier: 0.25,
+          laserOn: true,
+          maxRange: 1900,
+          maxBounces: 6,
+          ceilingY: 72,
+          color: "#c77dff",      // Distinct violet East laser path
+          coreColor: "#f7ebff",
+          controls: {
+            rotateCCW: ["KeyQ"],
+            rotateCW: ["KeyE"],
+            fine: ["ShiftLeft", "ShiftRight"],
+            toggleLaser: ["KeyF"]
+          }
+        }
+      ],
+      // 4 movable & rotatable mirrors to route multiple laser paths!
+      // Solution: M1 -> 45° (S1 bounces UP into AREA I)
+      //           M2 -> 135° (S2 bounces UP into AREA III)
+      //           T1 -> ~90° N (hits AREA II) — ALL 3 active TOGETHER!
       mirrors: [
-        { id: "m-mirror-1", label: "M1", x: 280, y: 450, angleDeg: 120, length: 90 },
-        { id: "m-mirror-2", label: "M2", x: 1320, y: 450, angleDeg: 60, length: 90 }
+        { id: "m-mirror-1", label: "M1", x: 280, y: 520, angleDeg: 58, length: 90 },
+        { id: "m-mirror-2", label: "M2", x: 1320, y: 520, angleDeg: 122, length: 90 },
+        { id: "m-mirror-3", label: "M3", x: 568, y: 428, angleDeg: 135, length: 78 },
+        { id: "m-mirror-4", label: "M4", x: 1032, y: 428, angleDeg: 45, length: 78 }
       ],
       gearTrains: [
         {
           id: "m-west-train",
           linkedTargetId: "m-target-1",
-          gateIds: ["m-west-gate", "m-east-shutter"],
+          gateIds: ["m-west-gate"],
           accent: "#ff9b42",
           speed: 2.1,
           winchAnchor: { x: 510, y: 562 },
@@ -779,18 +835,18 @@
           id: "m-east-train",
           linkedTargetId: "m-target-3",
           gateIds: ["m-east-gate", "m-exit-gate"],
-          accent: "#4ecdc4",
+          accent: "#c77dff",
           speed: 2.1,
           winchAnchor: { x: 1092, y: 562 },
           gears: [
-            { x: 1320, y: 290, radius: 30, teeth: 14, color: "#4ecdc4", spokes: 5 },
+            { x: 1320, y: 290, radius: 30, teeth: 14, color: "#c77dff", spokes: 5 },
             { x: 1272, y: 322, radius: 24, teeth: 12, color: "#9da9be", spokes: 4 },
             { x: 1222, y: 352, radius: 28, teeth: 12, color: "#d9a441", spokes: 5 }
           ]
         }
       ],
       puzzle: {
-        enforceSequence: true,
+        requireSimultaneous: true,
         targets: [
           {
             id: "m-target-1",
@@ -804,7 +860,8 @@
             conduit: [
               { x: 280, y: 240 },
               { x: 280, y: 396 },
-              { x: 1092, y: 396 }
+              { x: 510, y: 396 },
+              { x: 510, y: 562 }
             ]
           },
           {
@@ -813,10 +870,10 @@
             label: "AREA II",
             x: 800,
             y: 192,
-            radius: 26,
+            radius: 28,
             chargeTime: 0.45,
-            accent: "#ffd166",
-            motion: { axis: "x", range: 64, speed: 1.05, phase: 0 },
+            accent: "#4ecdc4",
+            motion: { axis: "x", range: 26, speed: 0.72, phase: 0 },
             conduit: [
               { x: 800, y: 150 },
               { x: 1320, y: 150 },
@@ -831,7 +888,7 @@
             y: 214,
             radius: 26,
             chargeTime: 0.45,
-            accent: "#4ecdc4",
+            accent: "#c77dff",
             conduit: [
               { x: 1320, y: 240 },
               { x: 1320, y: 528 },

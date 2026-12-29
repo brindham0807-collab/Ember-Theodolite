@@ -103,14 +103,28 @@
     return { t, nx: (hx - cx) / len, ny: (hy - cy) / len };
   }
 
+  function hexToRgba(hex, alpha) {
+    if (!hex || hex[0] !== "#" || hex.length !== 7) {
+      return `rgba(78, 205, 196, ${alpha})`;
+    }
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
   class Theodolite {
     constructor(spec) {
       this.spec = spec;
+      this.id = spec.id || "main";
+      this.label = spec.label || "T1";
+      this.isAuxiliary = Boolean(spec.isAuxiliary);
+      this.selected = spec.selected !== undefined ? spec.selected : !this.isAuxiliary;
       this.baseX = spec.baseX;
       this.baseY = spec.baseY;
       this.pivotX = spec.baseX;
-      this.pivotY = spec.baseY - spec.pivotHeight;
-      this.lensOffset = spec.lensOffset;
+      this.pivotY = this.isAuxiliary ? spec.baseY : spec.baseY - spec.pivotHeight;
+      this.lensOffset = spec.lensOffset || (this.isAuxiliary ? 24 : 34);
 
       this.angleDeg = normalizeDeg(spec.defaultAngleDeg);
       this.laserOn = spec.laserOn;
@@ -179,26 +193,29 @@
       return "SE";
     }
 
-    update(dt, input, world, platforms, players, puzzleTargets, mirrors) {
+    update(dt, input, world, platforms, players, puzzleTargets, mirrors, allowKeyboard) {
       this.time += dt;
+      const canUseKeys = allowKeyboard !== false;
 
-      // Toggle laser ON / OFF
-      if (input.wasPressed(this.spec.controls.toggleLaser)) {
+      // Toggle laser ON / OFF (only when this emitter is active or main)
+      if (canUseKeys && input.wasPressed(this.spec.controls.toggleLaser)) {
         this.toggleLaser();
       }
 
       // Keyboard rotation (Q = CCW / increase math angle, E = CW / decrease math angle)
-      const fine = input.isDown(this.spec.controls.fine)
-        ? this.spec.fineMultiplier
-        : 1;
-      let turnDir = 0;
-      if (input.isDown(this.spec.controls.rotateCCW)) turnDir += 1;
-      if (input.isDown(this.spec.controls.rotateCW)) turnDir -= 1;
+      if (canUseKeys) {
+        const fine = input.isDown(this.spec.controls.fine)
+          ? this.spec.fineMultiplier
+          : 1;
+        let turnDir = 0;
+        if (input.isDown(this.spec.controls.rotateCCW)) turnDir += 1;
+        if (input.isDown(this.spec.controls.rotateCW)) turnDir -= 1;
 
-      if (turnDir !== 0) {
-        this.angleDeg = normalizeDeg(
-          this.angleDeg + turnDir * this.spec.rotateSpeedDeg * fine * dt
-        );
+        if (turnDir !== 0) {
+          this.angleDeg = normalizeDeg(
+            this.angleDeg + turnDir * this.spec.rotateSpeedDeg * fine * dt
+          );
+        }
       }
 
       // Check if either player is standing near the instrument (subtle visual cue)
@@ -393,11 +410,30 @@
       this.ray = finalHit;
     }
 
+    hitTest(worldX, worldY) {
+      return Math.hypot(worldX - this.pivotX, worldY - this.pivotY) <= (this.isAuxiliary ? 28 : 34);
+    }
+
     drawInstrument(ctx) {
+      if (this.isAuxiliary) {
+        this.drawTurret(ctx);
+        return;
+      }
       const { baseX, baseY, pivotX, pivotY } = this;
       const rad = this.getCanvasRad();
 
       ctx.save();
+
+      // Active emitter highlight ring when multiple laser sources are present
+      if (this.selected) {
+        ctx.strokeStyle = hexToRgba(this.spec.color, 0.35);
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(pivotX, pivotY, 50, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
 
       // Contact shadow on Center Bridge
       ctx.fillStyle = "rgba(0, 0, 0, 0.44)";
@@ -579,6 +615,71 @@
       ctx.restore();
     }
 
+    drawTurret(ctx) {
+      const { pivotX, pivotY } = this;
+      const rad = this.getCanvasRad();
+      const col = this.spec.color || "#ff9b42";
+
+      ctx.save();
+      // Selected halo ring
+      if (this.selected) {
+        const pulse = 0.5 + 0.5 * Math.sin(this.time * 5);
+        ctx.strokeStyle = hexToRgba(col, 0.55 + pulse * 0.35);
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(pivotX, pivotY, 28, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Wall mount armored housing
+      ctx.fillStyle = "#1d222e";
+      ctx.beginPath();
+      ctx.arc(pivotX, pivotY, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#b88935";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Rotating emitter barrel
+      ctx.save();
+      ctx.translate(pivotX, pivotY);
+      ctx.rotate(rad);
+      ctx.fillStyle = "#d9a441";
+      ctx.beginPath();
+      ctx.roundRect(-8, -7, 30, 14, 3);
+      ctx.fill();
+      ctx.strokeStyle = "#1b1409";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.fillStyle = this.laserOn ? col : "#3e4656";
+      ctx.beginPath();
+      ctx.ellipse(22, 0, 3, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.ellipse(22.5, 0, 1.5, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Compact emitter badge
+      ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+      const tw = ctx.measureText(this.label).width + 10;
+      ctx.fillStyle = "rgba(12, 16, 24, 0.88)";
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(pivotX - tw / 2, pivotY + 24, tw, 15, 999);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#f4e9d6";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(this.label, pivotX, pivotY + 32);
+      ctx.restore();
+    }
+
     drawLaser(ctx) {
       if (!this.laserOn || this.segments.length === 0) return;
 
@@ -594,10 +695,11 @@
         const segRad = Math.atan2(seg.dy, seg.dx);
         const isBounce = seg.bounce > 0;
 
-        // Soft wide additive laser halo
+        // Soft wide additive laser halo (uses each source's own beam hue!)
+        const primaryColor = this.spec.color || "#4ecdc4";
         ctx.strokeStyle = isBounce
-          ? `rgba(255, 209, 102, ${0.22 * pulse})`
-          : `rgba(78, 205, 196, ${0.22 * pulse})`;
+          ? hexToRgba(this.isAuxiliary ? primaryColor : "#ffd166", 0.24 * pulse)
+          : hexToRgba(primaryColor, 0.24 * pulse);
         ctx.lineWidth = isBounce ? 13 : 14;
         ctx.beginPath();
         ctx.moveTo(seg.ox, seg.oy);
@@ -606,8 +708,8 @@
 
         // Medium glowing beam
         ctx.strokeStyle = isBounce
-          ? `rgba(255, 224, 130, ${0.64 * pulse})`
-          : `rgba(116, 240, 232, ${0.62 * pulse})`;
+          ? hexToRgba(this.isAuxiliary ? primaryColor : "#ffe082", 0.66 * pulse)
+          : hexToRgba(primaryColor, 0.68 * pulse);
         ctx.lineWidth = 5;
         ctx.beginPath();
         ctx.moveTo(seg.ox, seg.oy);
@@ -615,7 +717,7 @@
         ctx.stroke();
 
         // Razor-crisp bright core
-        ctx.strokeStyle = isBounce ? "#fffbeb" : this.spec.coreColor;
+        ctx.strokeStyle = isBounce ? "#fffdf2" : this.spec.coreColor || "#eaffff";
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(seg.ox, seg.oy);
@@ -732,25 +834,27 @@
       ctx.lineTo(endX + nx * 18, endY + ny * 18);
       ctx.stroke();
 
-      // Compact floating angle label near the instrument
-      const labelDist = 66;
-      const lx = this.pivotX + Math.cos(rad) * labelDist;
-      const ly = this.pivotY + Math.sin(rad) * labelDist;
-      const angleLabel = `${this.angleDeg.toFixed(1)}° ${this.getCardinalLabel()}`;
-      ctx.font = "700 10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
-      const tw = ctx.measureText(angleLabel).width + 10;
-      const th = 18;
-      ctx.fillStyle = "rgba(12, 16, 24, 0.84)";
-      ctx.strokeStyle = this.spec.color;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.roundRect(lx - tw / 2, ly - th / 2, tw, th, 999);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#eaffff";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(angleLabel, lx, ly + 0.5);
+      // Compact floating angle label near the instrument (omit on compact wall turrets)
+      if (!this.isAuxiliary || this.selected) {
+        const labelDist = this.isAuxiliary ? 44 : 66;
+        const lx = this.pivotX + Math.cos(rad) * labelDist;
+        const ly = this.pivotY + Math.sin(rad) * labelDist;
+        const angleLabel = `${this.angleDeg.toFixed(1)}° ${this.getCardinalLabel()}`;
+        ctx.font = "700 10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+        const tw = ctx.measureText(angleLabel).width + 10;
+        const th = 18;
+        ctx.fillStyle = "rgba(12, 16, 24, 0.84)";
+        ctx.strokeStyle = this.spec.color;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(lx - tw / 2, ly - th / 2, tw, th, 999);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#eaffff";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(angleLabel, lx, ly + 0.5);
+      }
 
       ctx.restore();
     }
