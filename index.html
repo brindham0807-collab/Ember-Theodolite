@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ember Theodolite — Level 2 · Phase 5: Grand Foundry Hall</title>
+  <title>Ember Theodolite — Level 2 · Phase 6: Mirror System</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -14,21 +14,21 @@
         id="gameCanvas"
         width="1600"
         height="900"
-        aria-label="Ember Theodolite 2D foundry puzzle canvas"
+        aria-label="Ember Theodolite 2D foundry mirror puzzle canvas"
       ></canvas>
 
       <!-- Minimal HUD Overlay -->
       <header class="hud-top">
         <div class="hud-left">
           <div class="title-badge">
-            <div class="title-kicker" id="levelSubtitle">LEVEL 2 · PHASE 5</div>
+            <div class="title-kicker" id="levelSubtitle">LEVEL 2 · PHASE 6</div>
             <h1>Ember Theodolite</h1>
           </div>
 
           <!-- Level Switcher -->
           <div class="level-switcher" role="group" aria-label="Select level">
             <button type="button" class="lvl-btn" data-level="1" title="Level 1: Blacksmith Workshop (1)">L1</button>
-            <button type="button" class="lvl-btn active" data-level="2" title="Level 2: Grand Foundry Hall (2)">L2</button>
+            <button type="button" class="lvl-btn active" data-level="2" title="Level 2: Mirror Reflection Hall (2)">L2</button>
           </div>
         </div>
 
@@ -37,17 +37,17 @@
           <span class="laser-dot" id="laserDot" aria-hidden="true"></span>
           <div class="tele-group">
             <span class="tele-label">Angle</span>
-            <code id="angleReadout">90.0° N</code>
+            <code id="angleReadout">180.0° W</code>
           </div>
           <span class="tele-sep" aria-hidden="true">|</span>
           <div class="tele-group">
             <span class="tele-label">Dir</span>
-            <code id="dirReadout">(0.00, 1.00)</code>
+            <code id="dirReadout">(-1.00, 0.00)</code>
           </div>
           <span class="tele-sep" aria-hidden="true">|</span>
           <div class="tele-group">
             <span class="tele-label">Hit</span>
-            <code id="hitReadout">CEILING · 350px</code>
+            <code id="hitReadout">M1 · 1B</code>
           </div>
         </div>
 
@@ -56,15 +56,15 @@
             <span class="btn-key">F</span>
             <span>Laser</span>
           </button>
-          <button type="button" id="toggleGridBtn" class="hud-btn" title="Toggle grid, hitboxes &amp; vector overlay (G)">
+          <button type="button" id="toggleGridBtn" class="hud-btn" title="Toggle grid, hitboxes &amp; normals (G)">
             <span class="btn-key">G</span>
             <span>Hitboxes</span>
           </button>
-          <button type="button" id="resetBtn" class="hud-btn" title="Reset puzzle, players &amp; theodolite (R)">
+          <button type="button" id="resetBtn" class="hud-btn" title="Reset puzzle, mirrors &amp; players (R)">
             <span class="btn-key">R</span>
             <span>Reset</span>
           </button>
-          <button type="button" id="toggleGuideBtn" class="hud-btn" title="Toggle level guide (H)">
+          <button type="button" id="toggleGuideBtn" class="hud-btn" title="Toggle reflection guide (H)">
             <span class="btn-key">H</span>
             <span>Guide</span>
           </button>
@@ -74,30 +74,30 @@
       <!-- Collapsible Learn-the-Basics Guide Card -->
       <aside class="basics-card" id="basicsCard" hidden aria-label="Level learning guide">
         <div class="basics-header">
-          <h2 id="guideTitle">Level 2: Grand Foundry Hall</h2>
+          <h2 id="guideTitle">Level 2: Mirror Reflection Puzzle</h2>
           <button type="button" id="closeGuideBtn" class="close-btn" aria-label="Close guide">&times;</button>
         </div>
-        <p class="basics-subtitle">Room size: <code id="guideWorldLabel">1600×900</code> &middot; Goal: <strong id="guideTargetsLabel">2 Prism Targets (A &amp; B)</strong></p>
+        <p class="basics-subtitle">Room size: <code id="guideWorldLabel">1600×900</code> &middot; <strong id="guideTargetsLabel">2 Targets + 2 Mirrors</strong></p>
         <ul class="checklist">
           <li>
             <span class="check-dot" aria-hidden="true">1</span>
             <div>
-              <strong>Large Blacksmith Foundry</strong>
-              <small>Twin blast furnaces, divider brick walls, suspended iron baffles, anvil &amp; ingot obstacles, plus multi-tier catwalks.</small>
+              <strong>Law of Reflection (&theta;i = &theta;r)</strong>
+              <small>Suspended iron baffles block direct shots! Bounce the laser off <strong>M1</strong> &amp; <strong>M2</strong> to bend the beam around them.</small>
             </div>
           </li>
           <li>
             <span class="check-dot" aria-hidden="true">2</span>
             <div>
-              <strong>Power Both Laser Targets</strong>
-              <small>Rotate the central theodolite (<code>Q</code>/<code>E</code> or drag) to hit <strong>TARGET A</strong> (West) and <strong>TARGET B</strong> (East). Each latches active once charged.</small>
+              <strong>Move &amp; Rotate Mirrors</strong>
+              <small><strong>Drag</strong> a mirror bar to move it, or <strong>drag the brass knob</strong> / scroll wheel / <code>Z</code>·<code>C</code> (<code>Shift</code> fine) to rotate it.</small>
             </div>
           </li>
           <li>
             <span class="check-dot" aria-hidden="true">3</span>
             <div>
-              <strong>Unlock &amp; Reach the Exit</strong>
-              <small>Both conduit pipes light up the vault door locks (<code>2/2</code>). Climb the catwalks &amp; step inside to win!</small>
+              <strong>Light Both Targets to Escape</strong>
+              <small>Try <strong>M1 ≈ 135°</strong> (aim <code>180° W</code>) for <strong>TARGET A</strong> and <strong>M2 ≈ 45°</strong> (aim <code>0° E</code>) for <strong>TARGET B</strong>!</small>
             </div>
           </li>
         </ul>
@@ -142,12 +142,12 @@
         <div class="control-pill divider" aria-hidden="true">&bull;</div>
         <div class="control-pill">
           <span class="swatch laser"></span>
-          <strong>Aim</strong>
-          <kbd>Q</kbd><kbd>E</kbd> / drag &middot; light both targets
+          <strong>Laser</strong>
+          <kbd>Q</kbd><kbd>E</kbd>/drag &middot; <strong>Mirror</strong> drag / knob / <kbd>Z</kbd><kbd>C</kbd>
         </div>
         <div class="control-pill divider" aria-hidden="true">&bull;</div>
         <div class="control-pill muted">
-          <kbd>1</kbd><kbd>2</kbd> lvl &middot; <kbd>F</kbd> <kbd>G</kbd> <kbd>R</kbd> <kbd>H</kbd>
+          <kbd>1</kbd><kbd>2</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>R</kbd> <kbd>H</kbd>
         </div>
       </footer>
     </div>
@@ -158,6 +158,7 @@
   <script src="src/input.js"></script>
   <script src="src/background.js"></script>
   <script src="src/platforms.js"></script>
+  <script src="src/mirrors.js"></script>
   <script src="src/puzzle.js"></script>
   <script src="src/theodolite.js"></script>
   <script src="src/players.js"></script>

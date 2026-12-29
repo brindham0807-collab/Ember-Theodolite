@@ -118,7 +118,10 @@
       this.isPointerAiming = false;
       this.operatorNear = false;
 
-      // Latest raycast result cached for rendering & HUD readout
+      // Multi-bounce raycast state cached for rendering, puzzle & HUD
+      this.maxBounces = spec.maxBounces || 6;
+      this.segments = [];
+      this.reflections = [];
       this.ray = {
         ox: this.pivotX,
         oy: this.pivotY,
@@ -129,6 +132,7 @@
         nx: 1,
         ny: 0,
         distance: 0,
+        totalDistance: 0,
         target: "NONE",
         hitTarget: false,
         hitTargetId: null
@@ -175,7 +179,7 @@
       return "SE";
     }
 
-    update(dt, input, world, platforms, players, puzzleTargets) {
+    update(dt, input, world, platforms, players, puzzleTargets, mirrors) {
       this.time += dt;
 
       // Toggle laser ON / OFF
@@ -208,105 +212,185 @@
         }
       }
 
-      // Compute raycast from the telescope objective lens
-      this.castRay(world, platforms, puzzleTargets);
+      // Compute multi-bounce raycast from the telescope objective lens
+      this.castRay(world, platforms, puzzleTargets, mirrors || []);
     }
 
-    castRay(world, platforms, puzzleTargets) {
-      const { dx, dy } = this.getDirection();
-      const ox = this.pivotX + dx * this.lensOffset;
-      const oy = this.pivotY + dy * this.lensOffset;
+    castRay(world, platforms, puzzleTargets, mirrors) {
+      const initDir = this.getDirection();
+      let ox = this.pivotX + initDir.dx * this.lensOffset;
+      let oy = this.pivotY + initDir.dy * this.lensOffset;
+      let dx = initDir.dx;
+      let dy = initDir.dy;
+      let remaining = this.spec.maxRange;
 
-      let bestT = this.spec.maxRange;
-      let bestNx = -dx;
-      let bestNy = -dy;
-      let bestTarget = "RANGE";
-      let hitTarget = false;
-      let hitTargetId = null;
+      this.segments = [];
+      this.reflections = [];
+      let totalDistance = 0;
 
-      // Room walls, ceiling & floor
-      if (dx < -1e-8) {
-        const t = (world.leftWall - ox) / dx;
-        if (t >= 0 && t < bestT) {
-          bestT = t;
-          bestNx = 1;
-          bestNy = 0;
-          bestTarget = "WEST WALL";
-        }
-      } else if (dx > 1e-8) {
-        const t = (world.rightWall - ox) / dx;
-        if (t >= 0 && t < bestT) {
-          bestT = t;
-          bestNx = -1;
-          bestNy = 0;
-          bestTarget = "EAST WALL";
-        }
-      }
-
-      if (dy < -1e-8) {
-        const t = (this.spec.ceilingY - oy) / dy;
-        if (t >= 0 && t < bestT) {
-          bestT = t;
-          bestNx = 0;
-          bestNy = 1;
-          bestTarget = "CEILING";
-        }
-      } else if (dy > 1e-8) {
-        const t = (world.floorY - oy) / dy;
-        if (t >= 0 && t < bestT) {
-          bestT = t;
-          bestNx = 0;
-          bestNy = -1;
-          bestTarget = "FLOOR";
-        }
-      }
-
-      // Solid platforms, divider walls, baffles & obstacles block the laser cleanly
-      for (let i = 0; i < platforms.length; i += 1) {
-        const plat = platforms[i];
-        if (plat.type !== "solid") continue;
-        const hit = intersectRayAABB(ox, oy, dx, dy, plat);
-        if (hit && hit.t >= 0 && hit.t < bestT) {
-          bestT = hit.t;
-          bestNx = hit.nx;
-          bestNy = hit.ny;
-          bestTarget = plat.label.toUpperCase();
-        }
-      }
-
-      // Check all laser targets (supports 1 target in L1, 2+ in L2)
       const targets = Array.isArray(puzzleTargets)
         ? puzzleTargets
         : puzzleTargets
           ? [puzzleTargets]
           : [];
-      for (let i = 0; i < targets.length; i += 1) {
-        const tgt = targets[i];
-        const hit = intersectRayCircle(ox, oy, dx, dy, tgt.x, tgt.y, tgt.radius);
-        if (hit && hit.t >= 0 && hit.t < bestT) {
-          bestT = hit.t;
-          bestNx = hit.nx;
-          bestNy = hit.ny;
-          bestTarget = tgt.label.toUpperCase();
-          hitTarget = true;
-          hitTargetId = tgt.id;
-        }
-      }
 
-      this.ray = {
+      let finalHit = {
         ox,
         oy,
         dx,
         dy,
-        endX: ox + dx * bestT,
-        endY: oy + dy * bestT,
-        nx: bestNx,
-        ny: bestNy,
-        distance: bestT,
-        target: bestTarget,
-        hitTarget,
-        hitTargetId
+        endX: ox,
+        endY: oy,
+        nx: -dx,
+        ny: -dy,
+        distance: 0,
+        target: "NONE",
+        hitTarget: false,
+        hitTargetId: null
       };
+
+      for (let bounce = 0; bounce <= this.maxBounces; bounce += 1) {
+        let bestT = remaining;
+        let bestNx = -dx;
+        let bestNy = -dy;
+        let bestTarget = "RANGE";
+        let hitKind = "end";
+        let hitTargetId = null;
+        let hitMirror = null;
+
+        // Room walls, ceiling & floor
+        if (dx < -1e-8) {
+          const t = (world.leftWall - ox) / dx;
+          if (t >= 0 && t < bestT) {
+            bestT = t;
+            bestNx = 1;
+            bestNy = 0;
+            bestTarget = "WEST WALL";
+          }
+        } else if (dx > 1e-8) {
+          const t = (world.rightWall - ox) / dx;
+          if (t >= 0 && t < bestT) {
+            bestT = t;
+            bestNx = -1;
+            bestNy = 0;
+            bestTarget = "EAST WALL";
+          }
+        }
+
+        if (dy < -1e-8) {
+          const t = (this.spec.ceilingY - oy) / dy;
+          if (t >= 0 && t < bestT) {
+            bestT = t;
+            bestNx = 0;
+            bestNy = 1;
+            bestTarget = "CEILING";
+          }
+        } else if (dy > 1e-8) {
+          const t = (world.floorY - oy) / dy;
+          if (t >= 0 && t < bestT) {
+            bestT = t;
+            bestNx = 0;
+            bestNy = -1;
+            bestTarget = "FLOOR";
+          }
+        }
+
+        // Solid walls, baffles, crates & obstacles block the laser cleanly
+        for (let i = 0; i < platforms.length; i += 1) {
+          const plat = platforms[i];
+          if (plat.type !== "solid") continue;
+          const hit = intersectRayAABB(ox, oy, dx, dy, plat);
+          if (hit && hit.t >= 0 && hit.t < bestT) {
+            bestT = hit.t;
+            bestNx = hit.nx;
+            bestNy = hit.ny;
+            bestTarget = plat.label.toUpperCase();
+          }
+        }
+
+        // Check laser targets
+        for (let i = 0; i < targets.length; i += 1) {
+          const tgt = targets[i];
+          const hit = intersectRayCircle(ox, oy, dx, dy, tgt.x, tgt.y, tgt.radius);
+          if (hit && hit.t >= 0 && hit.t < bestT) {
+            bestT = hit.t;
+            bestNx = hit.nx;
+            bestNy = hit.ny;
+            bestTarget = tgt.label.toUpperCase();
+            hitKind = "target";
+            hitTargetId = tgt.id;
+          }
+        }
+
+        // Check movable laser mirrors
+        for (let i = 0; i < mirrors.length; i += 1) {
+          const m = mirrors[i];
+          const hit = m.intersectRay(ox, oy, dx, dy);
+          if (hit && hit.t < bestT) {
+            bestT = hit.t;
+            bestNx = hit.nx;
+            bestNy = hit.ny;
+            bestTarget = m.label.toUpperCase();
+            hitKind = "mirror";
+            hitTargetId = null;
+            hitMirror = m;
+          }
+        }
+
+        const endX = ox + dx * bestT;
+        const endY = oy + dy * bestT;
+        this.segments.push({ ox, oy, dx, dy, endX, endY, distance: bestT, bounce });
+        totalDistance += bestT;
+        remaining -= bestT;
+
+        finalHit = {
+          ox,
+          oy,
+          dx,
+          dy,
+          endX,
+          endY,
+          nx: bestNx,
+          ny: bestNy,
+          distance: totalDistance,
+          totalDistance,
+          target: bestTarget,
+          hitTarget: hitKind === "target",
+          hitTargetId
+        };
+
+        if (hitKind === "mirror" && hitMirror && bounce < this.maxBounces && remaining > 8) {
+          // Exact Law of Reflection: r = d - 2(d · n)n
+          const dot = dx * bestNx + dy * bestNy;
+          const rdx = dx - 2 * dot * bestNx;
+          const rdy = dy - 2 * dot * bestNy;
+          const cosInc = Math.max(0, Math.min(1, -dot));
+          const incidenceDeg = (Math.acos(cosInc) * 180) / Math.PI;
+
+          this.reflections.push({
+            mirrorId: hitMirror.id,
+            x: endX,
+            y: endY,
+            nx: bestNx,
+            ny: bestNy,
+            inDx: -dx,
+            inDy: -dy,
+            outDx: rdx,
+            outDy: rdy,
+            angleDeg: incidenceDeg
+          });
+
+          // Advance slightly along reflected ray to prevent self-hit
+          ox = endX + rdx * 2.2;
+          oy = endY + rdy * 2.2;
+          dx = rdx;
+          dy = rdy;
+        } else {
+          break;
+        }
+      }
+
+      this.ray = finalHit;
     }
 
     drawInstrument(ctx) {
@@ -496,62 +580,73 @@
     }
 
     drawLaser(ctx) {
-      if (!this.laserOn) return;
+      if (!this.laserOn || this.segments.length === 0) return;
 
-      const { ox, oy, dx, dy, endX, endY, nx, ny, distance } = this.ray;
       const rad = this.getCanvasRad();
       const pulse = 0.9 + Math.sin(this.time * 16) * 0.1;
 
       ctx.save();
-
-      // 1. Soft wide additive laser halo
       ctx.lineCap = "round";
-      ctx.strokeStyle = `rgba(78, 205, 196, ${0.22 * pulse})`;
-      ctx.lineWidth = 14;
-      ctx.beginPath();
-      ctx.moveTo(ox, oy);
-      ctx.lineTo(endX, endY);
-      ctx.stroke();
 
-      // 2. Medium glowing beam
-      ctx.strokeStyle = `rgba(116, 240, 232, ${0.62 * pulse})`;
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(ox, oy);
-      ctx.lineTo(endX, endY);
-      ctx.stroke();
+      // Draw every laser segment (primary + reflected bounces!)
+      for (let s = 0; s < this.segments.length; s += 1) {
+        const seg = this.segments[s];
+        const segRad = Math.atan2(seg.dy, seg.dx);
+        const isBounce = seg.bounce > 0;
 
-      // 3. Razor-crisp bright core
-      ctx.strokeStyle = this.spec.coreColor;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(ox, oy);
-      ctx.lineTo(endX, endY);
-      ctx.stroke();
-
-      // 4. Animated direction chevrons traveling from lens toward hit point
-      const spacing = 54;
-      const travel = (this.time * 92) % spacing;
-      ctx.strokeStyle = "rgba(234, 255, 255, 0.9)";
-      ctx.lineWidth = 1.8;
-      for (let dist = travel + 22; dist < distance - 18; dist += spacing) {
-        const cx = ox + dx * dist;
-        const cy = oy + dy * dist;
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(rad);
+        // Soft wide additive laser halo
+        ctx.strokeStyle = isBounce
+          ? `rgba(255, 209, 102, ${0.22 * pulse})`
+          : `rgba(78, 205, 196, ${0.22 * pulse})`;
+        ctx.lineWidth = isBounce ? 13 : 14;
         ctx.beginPath();
-        ctx.moveTo(-5, -5.5);
-        ctx.lineTo(3, 0);
-        ctx.lineTo(-5, 5.5);
+        ctx.moveTo(seg.ox, seg.oy);
+        ctx.lineTo(seg.endX, seg.endY);
         ctx.stroke();
-        ctx.restore();
+
+        // Medium glowing beam
+        ctx.strokeStyle = isBounce
+          ? `rgba(255, 224, 130, ${0.64 * pulse})`
+          : `rgba(116, 240, 232, ${0.62 * pulse})`;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(seg.ox, seg.oy);
+        ctx.lineTo(seg.endX, seg.endY);
+        ctx.stroke();
+
+        // Razor-crisp bright core
+        ctx.strokeStyle = isBounce ? "#fffbeb" : this.spec.coreColor;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(seg.ox, seg.oy);
+        ctx.lineTo(seg.endX, seg.endY);
+        ctx.stroke();
+
+        // Animated direction chevrons along each segment
+        const spacing = 54;
+        const travel = (this.time * 92) % spacing;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+        ctx.lineWidth = 1.8;
+        for (let dist = travel + 22; dist < seg.distance - 18; dist += spacing) {
+          const cx = seg.ox + seg.dx * dist;
+          const cy = seg.oy + seg.dy * dist;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(segRad);
+          ctx.beginPath();
+          ctx.moveTo(-5, -5.5);
+          ctx.lineTo(3, 0);
+          ctx.lineTo(-5, 5.5);
+          ctx.stroke();
+          ctx.restore();
+        }
       }
 
-      // 5. Origin direction arrow tip just beyond the protractor ring
-      if (distance > 38) {
-        const ax = ox + dx * 30;
-        const ay = oy + dy * 30;
+      // Origin direction arrow tip just beyond the protractor ring
+      const first = this.segments[0];
+      if (first.distance > 38) {
+        const ax = first.ox + first.dx * 30;
+        const ay = first.oy + first.dy * 30;
         ctx.save();
         ctx.translate(ax, ay);
         ctx.rotate(rad);
@@ -566,11 +661,57 @@
         ctx.restore();
       }
 
-      // 6. Glowing impact reticle + subtle surface-normal tick
+      // Educational Reflection Diagrams: normal line + θi = θr angle arcs!
+      for (let i = 0; i < this.reflections.length; i += 1) {
+        const ref = this.reflections[i];
+
+        // Dashed normal line perpendicular to the mirror surface
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(ref.x, ref.y);
+        ctx.lineTo(ref.x + ref.nx * 46, ref.y + ref.ny * 46);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Bright bounce flare
+        const bGlow = ctx.createRadialGradient(ref.x, ref.y, 1, ref.x, ref.y, 20);
+        bGlow.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+        bGlow.addColorStop(0.4, "rgba(255, 209, 102, 0.7)");
+        bGlow.addColorStop(1, "rgba(255, 209, 102, 0)");
+        ctx.fillStyle = bGlow;
+        ctx.beginPath();
+        ctx.arc(ref.x, ref.y, 20, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Law of reflection readout badge: θi = θr
+        const theta = ref.angleDeg.toFixed(0);
+        const tag = `θi=${theta}° = θr=${theta}°`;
+        const lx = ref.x + ref.nx * 58;
+        const ly = ref.y + ref.ny * 58;
+        ctx.font = "700 9.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+        const tw = ctx.measureText(tag).width + 10;
+        const th = 16;
+        ctx.fillStyle = "rgba(12, 16, 24, 0.88)";
+        ctx.strokeStyle = "#ffd166";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.roundRect(lx - tw / 2, ly - th / 2, tw, th, 999);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#fff4d4";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(tag, lx, ly + 0.5);
+      }
+
+      // Glowing impact reticle at final endpoint
+      const { endX, endY, nx, ny } = this.ray;
       const sparkR = 7 + Math.sin(this.time * 22) * 2;
       const glow = ctx.createRadialGradient(endX, endY, 1, endX, endY, 26);
       glow.addColorStop(0, "rgba(255, 255, 255, 0.95)");
-      glow.addColorStop(0.28, "rgba(78, 205, 196, 0.8)");
+      glow.addColorStop(0.28, this.reflections.length > 0 ? "rgba(255, 209, 102, 0.8)" : "rgba(78, 205, 196, 0.8)");
       glow.addColorStop(1, "rgba(78, 205, 196, 0)");
       ctx.fillStyle = glow;
       ctx.beginPath();
@@ -583,7 +724,7 @@
       ctx.arc(endX, endY, sparkR, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Tiny normal arrow showing surface angle where laser landed
+      // Normal arrow where final beam terminates
       ctx.strokeStyle = "rgba(242, 201, 107, 0.8)";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -624,6 +765,7 @@
         dirX: mathDx,
         dirY: mathDy,
         distance: Math.round(this.ray.distance),
+        bounces: this.reflections.length,
         target: this.ray.target
       };
     }

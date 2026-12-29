@@ -1,6 +1,12 @@
 /**
- * Ember Theodolite — Level 2 · Phase 5: New Environment
- * Multi-level bootstrap, switcher & game loop.
+ * Ember Theodolite — Level 2 · Phase 6: Mirror System
+ * Multi-level bootstrap, pointer interaction & game loop.
+ *
+ * Pointer controls:
+ *   - Drag a mirror bar   → MOVE the mirror anywhere inside the room
+ *   - Drag a brass knob   → ROTATE that mirror smoothly
+ *   - Scroll wheel        → Fine-rotate hovered/selected mirror
+ *   - Drag empty canvas   → Aim the theodolite laser directly
  */
 (function () {
   "use strict";
@@ -10,6 +16,7 @@
     InputManager,
     BlacksmithBackground,
     drawPlatforms,
+    createMirrors,
     LaserPuzzle,
     Theodolite,
     createPlayers,
@@ -55,14 +62,16 @@
     return backgroundCache.get(level.id);
   }
 
-  // Active level state (starts directly on Level 2 for Phase 5!)
+  // Active level state (boots on Level 2 so Phase 6 mirrors shine immediately)
   let currentLevelIndex = Math.min(1, levels.length - 1);
   let activeLevel = levels[currentLevelIndex];
   let background = null;
   let puzzle = null;
   let theodolite = null;
+  let mirrors = [];
   let players = [];
   let platforms = [];
+  let selectedMirror = null;
 
   const input = new InputManager();
   const state = {
@@ -83,21 +92,26 @@
     background = getBackground(activeLevel);
     puzzle = new LaserPuzzle(activeLevel.puzzle);
     theodolite = new Theodolite(activeLevel.theodolite);
+    mirrors = createMirrors(activeLevel.mirrors);
+    selectedMirror = mirrors[0] || null;
+    if (selectedMirror) selectedMirror.selected = true;
     players = createPlayers(activeLevel);
     platforms = activeLevel.platforms;
 
     resizeCanvas();
 
-    // Update level metadata in HUD & guide
     if (levelSubtitleEl) {
-      levelSubtitleEl.textContent = activeLevel.subtitle;
+      levelSubtitleEl.textContent =
+        activeLevel.id === 2 ? "LEVEL 2 · PHASE 6" : activeLevel.subtitle;
     }
     levelBtns.forEach((btn) => {
       btn.classList.toggle("active", Number(btn.dataset.level) === activeLevel.id);
     });
     if (guideTitleEl) {
       guideTitleEl.textContent =
-        activeLevel.id === 1 ? "Level 1: Blacksmith Workshop" : "Level 2: Grand Foundry Hall";
+        activeLevel.id === 1
+          ? "Level 1: Blacksmith Workshop"
+          : "Level 2: Mirror Reflection Puzzle";
     }
     if (guideWorldLabel) {
       guideWorldLabel.textContent = `${activeLevel.world.width}×${activeLevel.world.height}`;
@@ -105,7 +119,7 @@
     if (guideTargetsLabel) {
       const count = activeLevel.puzzle.targets.length;
       guideTargetsLabel.textContent =
-        count === 1 ? "1 Prism Target" : `${count} Prism Targets (A & B)`;
+        count === 1 ? "1 Prism Target" : `${count} Targets + ${mirrors.length} Mirrors`;
     }
     if (p1StartLabel && activeLevel.players[0]) {
       p1StartLabel.textContent = `(${activeLevel.players[0].startX}, ${activeLevel.players[0].startY})`;
@@ -119,13 +133,29 @@
 
   window.addEventListener("resize", resizeCanvas);
 
-  // Convert pointer event into active level logical coordinates
   function pointerToWorld(event) {
     const rect = canvas.getBoundingClientRect();
     return {
       x: ((event.clientX - rect.left) / rect.width) * activeLevel.world.width,
       y: ((event.clientY - rect.top) / rect.height) * activeLevel.world.height
     };
+  }
+
+  function findMirrorHit(pt) {
+    for (let i = mirrors.length - 1; i >= 0; i -= 1) {
+      const mode = mirrors[i].hitTest(pt.x, pt.y);
+      if (mode) {
+        return { mirror: mirrors[i], mode };
+      }
+    }
+    return null;
+  }
+
+  function selectMirror(mirror) {
+    selectedMirror = mirror;
+    for (let i = 0; i < mirrors.length; i += 1) {
+      mirrors[i].selected = mirrors[i] === mirror;
+    }
   }
 
   function syncHudState() {
@@ -158,7 +188,8 @@
       dirReadoutEl.textContent = `(${t.dirX.toFixed(2)}, ${t.dirY.toFixed(2)})`;
     }
     if (hitReadoutEl) {
-      hitReadoutEl.textContent = t.laserOn ? `${t.target} · ${t.distance}px` : "OFF";
+      const bounceTag = t.bounces > 0 ? ` · ${t.bounces}B` : "";
+      hitReadoutEl.textContent = t.laserOn ? `${t.target}${bounceTag}` : "OFF";
     }
     if (winBanner && puzzle.completed && winBanner.hidden) {
       if (winTitleEl) {
@@ -187,29 +218,88 @@
   function resetScene() {
     players.forEach((player) => player.resetToStart());
     theodolite.reset();
+    mirrors.forEach((m) => m.reset());
     puzzle.reset();
     syncHudState();
   }
 
-  // Pointer aiming: click or drag anywhere on the canvas to aim the laser
-  let isAiming = false;
+  // Pointer interaction: move mirror, rotate mirror knob, or aim theodolite
+  let dragState = null;
+
   canvas.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
-    isAiming = true;
+    const pt = pointerToWorld(event);
+    const hit = findMirrorHit(pt);
+
     canvas.setPointerCapture(event.pointerId);
-    const pt = pointerToWorld(event);
-    theodolite.aimAt(pt.x, pt.y);
+
+    if (hit) {
+      selectMirror(hit.mirror);
+      dragState = {
+        kind: hit.mode, // "move" or "rotate"
+        mirror: hit.mirror,
+        offsetX: hit.mirror.x - pt.x,
+        offsetY: hit.mirror.y - pt.y
+      };
+      canvas.style.cursor = "grabbing";
+    } else {
+      dragState = { kind: "aim" };
+      theodolite.aimAt(pt.x, pt.y);
+      canvas.style.cursor = "crosshair";
+    }
   });
+
   canvas.addEventListener("pointermove", (event) => {
-    if (!isAiming) return;
     const pt = pointerToWorld(event);
-    theodolite.aimAt(pt.x, pt.y);
+
+    if (dragState) {
+      if (dragState.kind === "move") {
+        dragState.mirror.x = pt.x + dragState.offsetX;
+        dragState.mirror.y = pt.y + dragState.offsetY;
+        dragState.mirror.clampToWorld(activeLevel.world);
+      } else if (dragState.kind === "rotate") {
+        dragState.mirror.aimAngleToward(pt.x, pt.y);
+      } else if (dragState.kind === "aim") {
+        theodolite.aimAt(pt.x, pt.y);
+      }
+      return;
+    }
+
+    // Hover feedback on mirrors & knobs
+    const hit = findMirrorHit(pt);
+    for (let i = 0; i < mirrors.length; i += 1) {
+      mirrors[i].hovered = Boolean(hit && hit.mirror === mirrors[i]);
+    }
+    canvas.style.cursor = hit
+      ? hit.mode === "rotate"
+        ? "ew-resize"
+        : "grab"
+      : "crosshair";
   });
-  const stopAiming = () => {
-    isAiming = false;
+
+  const endPointer = () => {
+    dragState = null;
+    canvas.style.cursor = "crosshair";
   };
-  canvas.addEventListener("pointerup", stopAiming);
-  canvas.addEventListener("pointercancel", stopAiming);
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+
+  // Scroll wheel smoothly rotates the hovered or selected mirror
+  canvas.addEventListener(
+    "wheel",
+    (event) => {
+      if (mirrors.length === 0) return;
+      const pt = pointerToWorld(event);
+      const hit = findMirrorHit(pt);
+      const targetMirror = hit ? hit.mirror : selectedMirror;
+      if (!targetMirror) return;
+      event.preventDefault();
+      selectMirror(targetMirror);
+      const step = event.shiftKey ? 1 : 3;
+      targetMirror.rotateBy(event.deltaY < 0 ? step : -step);
+    },
+    { passive: false }
+  );
 
   // Wire level switcher buttons
   levelBtns.forEach((btn) => {
@@ -247,10 +337,9 @@
     });
   }
 
-  // Boot Level 2 (Grand Foundry Hall) immediately for Phase 5
+  // Boot Level 2 (Grand Foundry Hall) immediately for Phase 6
   loadLevel(currentLevelIndex);
 
-  // Main update / render loop
   let lastTime = performance.now();
 
   function frame(now) {
@@ -264,13 +353,30 @@
     if (input.wasPressed("KeyR")) resetScene();
     if (input.wasPressed("KeyH")) toggleGuide();
 
+    // Rotate selected mirror with Z / C (Shift for fine precision)
+    if (selectedMirror) {
+      const fine = input.isDown(["ShiftLeft", "ShiftRight"]) ? 0.25 : 1;
+      let mTurn = 0;
+      if (input.isDown(["KeyZ"])) mTurn += 1;
+      if (input.isDown(["KeyC"])) mTurn -= 1;
+      if (mTurn !== 0) {
+        selectedMirror.rotateBy(mTurn * 72 * fine * dt);
+      }
+    }
+
     // Update systems
     background.update(dt);
     for (let i = 0; i < players.length; i += 1) {
       players[i].update(dt, input, activeLevel.world, activeLevel.physics, platforms);
     }
-    theodolite.update(dt, input, activeLevel.world, platforms, players, puzzle.targets);
+    theodolite.update(dt, input, activeLevel.world, platforms, players, puzzle.targets, mirrors);
     puzzle.update(dt, theodolite, players);
+
+    // Build set of currently reflecting mirror IDs for visual shimmer
+    const reflectingIds = new Set();
+    for (let i = 0; i < theodolite.reflections.length; i += 1) {
+      reflectingIds.add(theodolite.reflections[i].mirrorId);
+    }
 
     // Clear & draw scene in clean painter's order
     ctx.clearRect(0, 0, activeLevel.world.width, activeLevel.world.height);
@@ -289,11 +395,16 @@
       players[i].draw(ctx, activeLevel.world.floorY, platforms);
     }
 
+    // Draw laser segments & θi=θr reflections cleanly, with mirrors framing the bounce
     theodolite.drawLaser(ctx);
+    for (let i = 0; i < mirrors.length; i += 1) {
+      mirrors[i].draw(ctx, background.time, reflectingIds.has(mirrors[i].id));
+    }
+
     background.drawVignette(ctx);
 
     if (state.showGrid) {
-      drawSetupOverlay(ctx, activeLevel.world, platforms, players, theodolite, puzzle);
+      drawSetupOverlay(ctx, activeLevel.world, platforms, players, theodolite, puzzle, mirrors);
     }
 
     updateTheodoliteReadout();

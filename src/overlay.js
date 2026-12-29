@@ -10,7 +10,7 @@
 (function () {
   "use strict";
 
-  function drawSetupOverlay(ctx, world, platforms, players, theodolite, puzzle) {
+  function drawSetupOverlay(ctx, world, platforms, players, theodolite, puzzle, mirrors) {
     const { width, height, floorY, leftWall, rightWall, gridSize } = world;
 
     ctx.save();
@@ -227,6 +227,22 @@
         puzzle.solved ? "#4ecdc4" : "#ff8a3d",
         "center"
       );
+    }
+
+    // Movable mirror normals & exact angle readouts
+    if (mirrors && mirrors.length > 0) {
+      for (let i = 0; i < mirrors.length; i += 1) {
+        const m = mirrors[i];
+        const e = m.getEndpoints();
+        ctx.strokeStyle = "#ffd166";
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(m.x - e.nx * 36, m.y - e.ny * 36);
+        ctx.lineTo(m.x + e.nx * 36, m.y + e.ny * 36);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
     }
 
     ctx.restore();

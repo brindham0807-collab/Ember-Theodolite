@@ -193,9 +193,9 @@
         { id: "west-divider", label: "West Wall", x: 420, y: 568, w: 36, h: 200, type: "solid", style: "wall" },
         { id: "east-divider", label: "East Wall", x: 1144, y: 568, w: 36, h: 200, type: "solid", style: "wall" },
 
-        // --- Suspended upper baffles (block high stray beams, clear line below to targets!) ---
-        { id: "west-baffle", label: "Iron Baffle", x: 492, y: 248, w: 34, h: 124, type: "solid", style: "baffle" },
-        { id: "east-baffle", label: "Iron Baffle", x: 1074, y: 248, w: 34, h: 124, type: "solid", style: "baffle" },
+        // --- Suspended upper baffles (block direct shots so players learn reflection!) ---
+        { id: "west-baffle", label: "Iron Baffle", x: 492, y: 230, w: 34, h: 172, type: "solid", style: "baffle" },
+        { id: "east-baffle", label: "Iron Baffle", x: 1074, y: 230, w: 34, h: 172, type: "solid", style: "baffle" },
 
         // --- Solid floor obstacles (full 4-sided collision) ---
         { id: "anvil-block", label: "Anvil Block", x: 536, y: 682, w: 92, h: 86, type: "solid", style: "anvilBlock" },
@@ -222,11 +222,12 @@
         baseY: 512,
         pivotHeight: 56,     // Optical pivot at (800, 456)
         lensOffset: 34,
-        defaultAngleDeg: 90, // Starts pointing straight up between Target A & Target B
+        defaultAngleDeg: 180,// Aims straight into Mirror M1 so reflection is visible on frame 1!
         rotateSpeedDeg: 86,
         fineMultiplier: 0.25,
         laserOn: true,
         maxRange: 1900,
+        maxBounces: 6,
         ceilingY: 72,
         color: "#4ecdc4",
         coreColor: "#eaffff",
@@ -237,20 +238,28 @@
           toggleLaser: ["KeyF"]
         }
       },
+      // Movable & rotatable laser mirrors (Phase 6: Reflection Puzzle)
+      // Solution hints:
+      //   M1 at (280, 456) tilted 135° reflects left beam straight UP into TARGET A!
+      //   M2 at (1320, 456) tilted 45° reflects right beam straight UP into TARGET B!
+      mirrors: [
+        { id: "mirror-1", label: "M1", x: 280, y: 456, angleDeg: 122, length: 92 },
+        { id: "mirror-2", label: "M2", x: 1320, y: 456, angleDeg: 58, length: 92 }
+      ],
       puzzle: {
         targets: [
           {
             id: "target-a",
             label: "TARGET A",
-            x: 168,
-            y: 360,
+            x: 280,
+            y: 250,
             radius: 28,
             chargeTime: 0.55,
             accent: "#ff9b42",
             conduit: [
-              { x: 168, y: 388 },
-              { x: 168, y: 526 },
-              { x: 484, y: 526 },
+              { x: 280, y: 278 },
+              { x: 280, y: 528 },
+              { x: 484, y: 528 },
               { x: 484, y: 750 },
               { x: 1456, y: 750 },
               { x: 1456, y: 638 }
@@ -259,14 +268,14 @@
           {
             id: "target-b",
             label: "TARGET B",
-            x: 1432,
-            y: 360,
+            x: 1320,
+            y: 250,
             radius: 28,
             chargeTime: 0.55,
             accent: "#4ecdc4",
             conduit: [
-              { x: 1432, y: 388 },
-              { x: 1432, y: 534 },
+              { x: 1320, y: 278 },
+              { x: 1320, y: 534 },
               { x: 1482, y: 534 },
               { x: 1482, y: 638 }
             ]
