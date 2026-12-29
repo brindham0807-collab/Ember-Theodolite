@@ -70,7 +70,7 @@
       };
     }
 
-    update(dt, players) {
+    update(dt, players, onDamage) {
       this.time += dt;
       if (this.shakeTimer > 0) {
         this.shakeTimer = Math.max(0, this.shakeTimer - dt);
@@ -108,7 +108,13 @@
             this.shakeTimer = 0.32;
             this.shakeIntensity = 7;
             this.falls += 1;
-            p.resetToStart();
+            const dealt = p.takeDamage(50, "LAVA PIT", { ignoreInvuln: true, invulnDuration: 0.9 });
+            if (dealt && typeof onDamage === "function") {
+              onDamage(p, 50, "LAVA PIT");
+            }
+            if (p.hp > 0) {
+              p.resetToStart();
+            }
             break;
           }
         }

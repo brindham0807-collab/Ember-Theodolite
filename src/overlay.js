@@ -10,7 +10,7 @@
 (function () {
   "use strict";
 
-  function drawSetupOverlay(ctx, world, platforms, players, theodolite, puzzle, mirrors, traps) {
+  function drawSetupOverlay(ctx, world, platforms, players, theodolite, puzzle, mirrors, traps, drafts) {
     const { width, height, floorY, leftWall, rightWall, gridSize } = world;
 
     ctx.save();
@@ -105,26 +105,7 @@
         ctx.fillRect(p.x, p.y, p.w, p.h);
         ctx.strokeRect(p.x, p.y, p.w, p.h);
         ctx.setLineDash([]);
-        // Fire trap & moving obstacle hazard hitboxes
-    if (traps) {
-      ctx.strokeStyle = "rgba(255, 92, 64, 0.9)";
-      ctx.fillStyle = "rgba(255, 92, 64, 0.14)";
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([4, 3]);
-      for (let i = 0; i < traps.fireTraps.length; i += 1) {
-        const t = traps.fireTraps[i];
-        const h = t.state === "active" ? t.height * t.intensity : t.height;
-        ctx.strokeRect(t.x + 6, t.y - h, t.w - 12, h);
-      }
-      for (let i = 0; i < traps.obstacles.length; i += 1) {
-        const o = traps.obstacles[i];
-        ctx.fillRect(o.x, o.y, o.w, o.h);
-        ctx.strokeRect(o.x, o.y, o.w, o.h);
-      }
-      ctx.setLineDash([]);
-    }
-
-    ctx.restore();
+        ctx.restore();
         drawTag(
           ctx,
           p.x + p.w / 2,
@@ -330,6 +311,20 @@
         const o = traps.obstacles[i];
         ctx.fillRect(o.x, o.y, o.w, o.h);
         ctx.strokeRect(o.x, o.y, o.w, o.h);
+      }
+      ctx.setLineDash([]);
+    }
+
+    // Charcoal smoke draft danger ovals
+    if (drafts && drafts.drafts.length > 0) {
+      ctx.strokeStyle = "rgba(255, 140, 82, 0.8)";
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 4]);
+      for (let i = 0; i < drafts.drafts.length; i += 1) {
+        const d = drafts.drafts[i];
+        ctx.beginPath();
+        ctx.ellipse(d.x, d.y, d.w * 0.5, d.h * 0.52, 0, 0, Math.PI * 2);
+        ctx.stroke();
       }
       ctx.setLineDash([]);
     }

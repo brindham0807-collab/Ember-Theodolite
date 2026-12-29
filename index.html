@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ember Theodolite — Level 4 · Phase 14: Multiple Laser Paths</title>
+  <title>Ember Theodolite — Level 4 · Phase 15: Dangerous Charcoal Draft</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -21,7 +21,7 @@
       <header class="hud-top">
         <div class="hud-left">
           <div class="title-badge">
-            <div class="title-kicker" id="levelSubtitle">LEVEL 4 · PHASE 14</div>
+            <div class="title-kicker" id="levelSubtitle">LEVEL 4 · PHASE 15</div>
             <h1>Ember Theodolite</h1>
           </div>
 
@@ -84,6 +84,25 @@
         <span class="chain-step">EXIT LOCKED</span>
       </div>
 
+      <!-- Dual Player Health Strip (Phase 15 Damage Feedback) -->
+      <div class="health-hud" id="healthHud" aria-label="Player health">
+        <div class="hp-item">
+          <span class="swatch p1"></span>
+          <span class="hp-name">P1</span>
+          <div class="hp-track"><div class="hp-fill p1" id="p1HpFill"></div></div>
+          <code id="p1HpText">100</code>
+        </div>
+        <div class="hp-item">
+          <span class="swatch p2"></span>
+          <span class="hp-name">P2</span>
+          <div class="hp-track"><div class="hp-fill p2" id="p2HpFill"></div></div>
+          <code id="p2HpText">100</code>
+        </div>
+      </div>
+
+      <!-- Red edge vignette flash on taking damage -->
+      <div class="damage-vignette" id="damageVignette" aria-hidden="true"></div>
+
       <!-- Countdown Timer Pill (Phase 12 Time Challenge) -->
       <div class="timer-pill" id="timerPill" aria-live="polite" aria-label="Challenge countdown timer">
         <div class="timer-top">
@@ -120,8 +139,8 @@
           <li>
             <span class="check-dot" aria-hidden="true">3</span>
             <div>
-              <strong>Activate All 3 Targets Together</strong>
-              <small>Keep <strong>AREA I</strong>, <strong>AREA II</strong> (moving), and <strong>AREA III</strong> lit at the same time (<code>SYNC 3/3</code>) to unlock all gates &amp; escape!</small>
+              <strong>Avoid Charcoal Drafts &amp; Protect HP</strong>
+              <small>Billowing dark soot clouds deal periodic ember damage! Watch your <strong>P1/P2 HP bars</strong>, dodge flame jets &amp; pistons, and sync all 3 targets (<code>SYNC 3/3</code>)!</small>
             </div>
           </li>
         </ul>
@@ -138,6 +157,16 @@
           </div>
         </div>
       </aside>
+
+      <!-- Defeated Banner (Phase 15: Health Depleted) -->
+      <section class="win-banner timeout-banner" id="defeatBanner" hidden aria-live="assertive">
+        <div class="win-kicker timeout-kicker">HEALTH DEPLETED · HAZARD OVERLOAD</div>
+        <h2>Defeated!</h2>
+        <p id="defeatReason">A player fell to the dangerous hazards.</p>
+        <div class="win-actions">
+          <button type="button" id="defeatRestartBtn" class="win-btn danger">Restart Level <span class="btn-key">R</span></button>
+        </div>
+      </section>
 
       <!-- Time's Up Overlay Banner (Phase 12) -->
       <section class="win-banner timeout-banner" id="timeoutBanner" hidden aria-live="assertive">
@@ -195,6 +224,7 @@
   <script src="src/background.js"></script>
   <script src="src/hazards.js"></script>
   <script src="src/traps.js"></script>
+  <script src="src/smokeHazards.js"></script>
   <script src="src/laserBridges.js"></script>
   <script src="src/platforms.js"></script>
   <script src="src/mirrors.js"></script>

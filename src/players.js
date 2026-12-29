@@ -29,12 +29,59 @@
       this.height = spec.height;
       this.palette = spec.palette;
       this.controls = spec.controls;
+      this.maxHp = spec.maxHp || 100;
 
       this.dustPuffs = [];
+      this.damageNumbers = [];
       this.resetToStart();
+      this.hp = this.maxHp;
+      this.invulnTimer = 0;
+      this.damageFlash = 0;
+      this.lastDamageSource = "";
       this.animTime = spec.id === "p1" ? 0 : 1.7;
       this.walkCycle = 0;
       this.spawnFlash = 0;
+    }
+
+    resetAll() {
+      this.hp = this.maxHp;
+      this.invulnTimer = 0;
+      this.damageFlash = 0;
+      this.lastDamageSource = "";
+      this.damageNumbers.length = 0;
+      this.resetToStart();
+    }
+
+    takeDamage(amount, source, opts) {
+      const ignoreInvuln = Boolean(opts && opts.ignoreInvuln);
+      if (!ignoreInvuln && this.invulnTimer > 0) return false;
+      if (this.hp <= 0) return false;
+
+      this.hp = Math.max(0, this.hp - amount);
+      this.damageFlash = 1;
+      this.lastDamageSource = source || "HAZARD";
+      if (!opts || !opts.noInvuln) {
+        this.invulnTimer = opts && opts.invulnDuration !== undefined ? opts.invulnDuration : 0.9;
+      }
+
+      // Pop floating damage number above the player
+      this.damageNumbers.push({
+        x: this.x + (Math.random() - 0.5) * 16,
+        y: this.y - this.height - 20,
+        vy: -56,
+        text: `-${Math.round(amount)}`,
+        life: 0,
+        maxLife: 0.78
+      });
+
+      // Small upward recoil hop on sharp impacts
+      if (opts && opts.knockback) {
+        this.vy = -300;
+        this.onGround = false;
+        this.vx = -this.facing * 150;
+      }
+
+      return true;
     }
 
     resetToStart() {
@@ -73,6 +120,23 @@
       this.animTime += dt;
       if (this.spawnFlash > 0) {
         this.spawnFlash = Math.max(0, this.spawnFlash - dt * 1.9);
+      }
+      if (this.invulnTimer > 0) {
+        this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+      }
+      if (this.damageFlash > 0) {
+        this.damageFlash = Math.max(0, this.damageFlash - dt * 3.2);
+      }
+
+      // Float & fade damage numbers
+      for (let i = this.damageNumbers.length - 1; i >= 0; i -= 1) {
+        const dn = this.damageNumbers[i];
+        dn.life += dt;
+        dn.y += dn.vy * dt;
+        dn.vy *= 0.94;
+        if (dn.life >= dn.maxLife) {
+          this.damageNumbers.splice(i, 1);
+        }
       }
 
       // Recover squash & stretch smoothly back toward (1, 1)
@@ -430,6 +494,10 @@
       }
 
       ctx.save();
+      // Subtle invulnerability blink when recently hurt
+      if (this.invulnTimer > 0 && Math.floor(this.animTime * 18) % 2 === 0) {
+        ctx.globalAlpha = 0.62;
+      }
       ctx.translate(this.x, this.y - walkBob);
       ctx.rotate(lean);
       ctx.scale(this.facing * this.squashX, this.squashY);
@@ -442,8 +510,52 @@
 
       ctx.restore();
 
+      // Brief red/white hit flash ring on damage
+      if (this.damageFlash > 0.05) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 92, 64, ${this.damageFlash * 0.85})`;
+        ctx.lineWidth = 3 * this.damageFlash;
+        ctx.beginPath();
+        ctx.ellipse(this.x, this.y - this.height * 0.5, 30, 46, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // Floating player badge above head (never mirrored)
-      this.drawNameplate(ctx, this.x, this.y - this.height * this.squashY - 14 - walkBob);
+      const plateY = this.y - this.height * this.squashY - 14 - walkBob;
+      this.drawNameplate(ctx, this.x, plateY);
+
+      // Show sleek mini health bar above nameplate when damaged
+      if (this.hp < this.maxHp) {
+        const bw = 54;
+        const bh = 5;
+        const bx = this.x - bw / 2;
+        const by = plateY - 30;
+        const pct = Math.max(0, this.hp / this.maxHp);
+        ctx.save();
+        ctx.fillStyle = "rgba(12, 16, 24, 0.88)";
+        ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+        ctx.fillStyle = pct > 0.5 ? this.palette.accent : pct > 0.25 ? "#ff9b42" : "#ff4d3b";
+        ctx.fillRect(bx, by, bw * pct, bh);
+        ctx.restore();
+      }
+
+      // Draw rising floating damage numbers
+      for (let i = 0; i < this.damageNumbers.length; i += 1) {
+        const dn = this.damageNumbers[i];
+        const t = dn.life / dn.maxLife;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - t);
+        ctx.font = "800 15px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.strokeStyle = "#180a08";
+        ctx.lineWidth = 3.5;
+        ctx.strokeText(dn.text, dn.x, dn.y);
+        ctx.fillStyle = "#ff8566";
+        ctx.fillText(dn.text, dn.x, dn.y);
+        ctx.restore();
+      }
     }
 
     drawEmberSprite(ctx, breathe, stride, isMoving) {

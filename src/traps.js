@@ -79,7 +79,7 @@
       }
     }
 
-    update(dt, players) {
+    update(dt, players, onDamage) {
       this.time += dt;
       if (this.shakeTimer > 0) {
         this.shakeTimer = Math.max(0, this.shakeTimer - dt);
@@ -165,7 +165,7 @@
           if (pRight > fLeft && pLeft < fRight && pBottom > fTop && pTop < fBottom) {
             this.spawnSparks(p.x, p.y - p.height * 0.5, "#ff7e29", 18);
             this.spawnSparks(p.x, p.y - p.height * 0.5, "#ffe07a", 10);
-            hit = true;
+            hit = "fire";
             break;
           }
         }
@@ -176,16 +176,24 @@
             if (pRight > o.x + 3 && pLeft < o.x + o.w - 3 && pBottom > o.y + 3 && pTop < o.y + o.h - 3) {
               this.spawnSparks(p.x, p.y - p.height * 0.5, "#ff5c40", 16);
               this.spawnSparks(p.x, p.y - p.height * 0.5, "#ffd166", 12);
-              hit = true;
+              hit = "obstacle";
               break;
             }
           }
         }
 
         if (hit) {
-          this.shakeTimer = 0.28;
-          this.shakeIntensity = 6;
-          p.resetToStart();
+          const isFire = hit === "fire";
+          const dmg = isFire ? 35 : 30;
+          const label = isFire ? "FIRE TRAP" : "PISTON OBSTACLE";
+          const dealt = p.takeDamage(dmg, label, { knockback: true, invulnDuration: 1.05 });
+          if (dealt) {
+            this.shakeTimer = 0.28;
+            this.shakeIntensity = 6;
+            if (typeof onDamage === "function") {
+              onDamage(p, dmg, label);
+            }
+          }
         }
       }
     }

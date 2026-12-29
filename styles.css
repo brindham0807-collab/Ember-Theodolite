@@ -297,6 +297,87 @@ body {
   display: none;
 }
 
+/* ---------- Dual Player Health Bars & Damage Vignette (Phase 15) ---------- */
+.health-hud {
+  position: absolute;
+  top: 108px;
+  left: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(16, 20, 29, 0.8);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.health-hud.hit {
+  border-color: #ff5c40;
+  box-shadow: 0 0 18px rgba(255, 92, 64, 0.48);
+}
+
+.hp-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hp-name {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--parchment);
+}
+
+.hp-track {
+  width: 66px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.hp-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 160ms ease, background 180ms ease;
+}
+
+.hp-fill.p1 {
+  background: linear-gradient(90deg, #ff7e29, #ffba52);
+}
+
+.hp-fill.p2 {
+  background: linear-gradient(90deg, #2fb5ad, #7ef9ee);
+}
+
+.hp-fill.low {
+  background: #ff4d3b;
+}
+
+.hp-item code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--parchment);
+  min-width: 22px;
+  text-align: right;
+}
+
+.damage-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 50%, transparent 52%, rgba(255, 58, 38, 0.58) 100%);
+  transition: opacity 90ms linear;
+  z-index: 3;
+}
+
 .chain-arrow {
   color: rgba(217, 164, 65, 0.55);
 }

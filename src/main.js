@@ -16,6 +16,7 @@
     resetMovingPlatforms,
     LavaHazardSystem,
     ChamberTrapSystem,
+    CharcoalDraftSystem,
     LaserBridgeSystem,
     createMirrors,
     GearSystem,
@@ -54,6 +55,17 @@
   const timeoutProgressEl = document.getElementById("timeoutProgress");
   const timeoutRestartBtn = document.getElementById("timeoutRestartBtn");
   const winTimeNoteEl = document.getElementById("winTimeNote");
+
+  // Player health & damage feedback elements (Phase 15)
+  const p1HpFillEl = document.getElementById("p1HpFill");
+  const p2HpFillEl = document.getElementById("p2HpFill");
+  const p1HpTextEl = document.getElementById("p1HpText");
+  const p2HpTextEl = document.getElementById("p2HpText");
+  const healthHudEl = document.getElementById("healthHud");
+  const damageVignetteEl = document.getElementById("damageVignette");
+  const defeatBanner = document.getElementById("defeatBanner");
+  const defeatReasonEl = document.getElementById("defeatReason");
+  const defeatRestartBtn = document.getElementById("defeatRestartBtn");
 
   // Level completion banner elements
   const winBanner = document.getElementById("winBanner");
@@ -106,6 +118,7 @@
   let background = null;
   let hazards = null;
   let traps = null;
+  let drafts = null;
   let bridges = null;
   let puzzle = null;
   let gears = null;
@@ -125,7 +138,9 @@
     timeLimit: 0,
     timeRemaining: 0,
     elapsed: 0,
-    timeUp: false
+    timeUp: false,
+    defeated: false,
+    screenDamageFlash: 0
   };
 
   function formatTime(sec) {
@@ -141,6 +156,42 @@
     state.timeRemaining = state.timeLimit;
     state.elapsed = 0;
     state.timeUp = false;
+    state.defeated = false;
+    state.screenDamageFlash = 0;
+  }
+
+  function handlePlayerDamage(player, _amount, source) {
+    state.screenDamageFlash = 1;
+    if (player.hp <= 0 && !state.defeated && !puzzle.completed) {
+      state.defeated = true;
+      if (defeatBanner) {
+        if (defeatReasonEl) {
+          defeatReasonEl.textContent = `${player.code} · ${player.name} was overcome by ${source}.`;
+        }
+        defeatBanner.hidden = false;
+      }
+    }
+  }
+
+  function updateHealthHud() {
+    if (players[0]) {
+      const pct1 = Math.max(0, (players[0].hp / players[0].maxHp) * 100);
+      if (p1HpFillEl) p1HpFillEl.style.width = `${pct1}%`;
+      if (p1HpTextEl) p1HpTextEl.textContent = `${Math.round(players[0].hp)}`;
+      if (p1HpFillEl) p1HpFillEl.classList.toggle("low", pct1 <= 30);
+    }
+    if (players[1]) {
+      const pct2 = Math.max(0, (players[1].hp / players[1].maxHp) * 100);
+      if (p2HpFillEl) p2HpFillEl.style.width = `${pct2}%`;
+      if (p2HpTextEl) p2HpTextEl.textContent = `${Math.round(players[1].hp)}`;
+      if (p2HpFillEl) p2HpFillEl.classList.toggle("low", pct2 <= 30);
+    }
+    if (healthHudEl) {
+      healthHudEl.classList.toggle("hit", state.screenDamageFlash > 0.35);
+    }
+    if (damageVignetteEl) {
+      damageVignetteEl.style.opacity = String(Math.max(0, state.screenDamageFlash * 0.72));
+    }
   }
 
   function resizeCanvas() {
@@ -177,6 +228,7 @@
     background = getBackground(activeLevel);
     hazards = new LavaHazardSystem(activeLevel.world.lavaPits);
     traps = new ChamberTrapSystem(activeLevel.fireTraps, activeLevel.movingObstacles);
+    drafts = new CharcoalDraftSystem(activeLevel.charcoalDrafts);
     bridges = new LaserBridgeSystem(activeLevel.laserBridges);
     puzzle = new LaserPuzzle(activeLevel.puzzle);
     gears = new GearSystem(activeLevel.gearTrains);
@@ -199,7 +251,7 @@
 
     if (levelSubtitleEl) {
       levelSubtitleEl.textContent =
-        activeLevel.id === 4 ? "LEVEL 4 · PHASE 14" : activeLevel.subtitle;
+        activeLevel.id === 4 ? "LEVEL 4 · PHASE 15" : activeLevel.subtitle;
     }
     if (guideTitleEl) {
       if (activeLevel.id === 1) {
@@ -295,6 +347,9 @@
     }
     if (timeoutBanner) {
       timeoutBanner.hidden = !state.timeUp;
+    }
+    if (defeatBanner) {
+      defeatBanner.hidden = !state.defeated;
     }
     if (timerPillEl) {
       timerPillEl.hidden = state.timeLimit <= 0;
@@ -470,7 +525,7 @@
   }
 
   function resetScene() {
-    players.forEach((player) => player.resetToStart());
+    players.forEach((player) => player.resetAll());
     allLasers.forEach((l) => l.reset());
     mirrors.forEach((m) => m.reset());
     puzzle.reset();
@@ -479,6 +534,7 @@
     gears.reset(platforms);
     hazards.reset();
     traps.reset();
+    drafts.reset();
     resetTimer();
     lastUnlockedReward = null;
     syncHudState();
@@ -488,7 +544,7 @@
   let dragState = null;
 
   canvas.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0 || state.timeUp) return;
+    if (event.button !== 0 || state.timeUp || state.defeated) return;
     const pt = pointerToWorld(event);
     const hit = findMirrorHit(pt);
 
@@ -516,7 +572,7 @@
   });
 
   canvas.addEventListener("pointermove", (event) => {
-    if (state.timeUp) return;
+    if (state.timeUp || state.defeated) return;
     const pt = pointerToWorld(event);
 
     if (dragState) {
@@ -593,6 +649,9 @@
   if (timeoutRestartBtn) {
     timeoutRestartBtn.addEventListener("click", resetScene);
   }
+  if (defeatRestartBtn) {
+    defeatRestartBtn.addEventListener("click", resetScene);
+  }
   if (playAgainBtn) {
     playAgainBtn.addEventListener("click", resetScene);
   }
@@ -633,9 +692,13 @@
       }
     }
 
-    // Update systems (freeze gameplay if time ran out, keep ambient forge alive)
+    if (state.screenDamageFlash > 0) {
+      state.screenDamageFlash = Math.max(0, state.screenDamageFlash - dt * 2.8);
+    }
+
+    // Update systems (freeze gameplay if time ran out or a player was defeated)
     background.update(dt);
-    if (!state.timeUp) {
+    if (!state.timeUp && !state.defeated) {
       if (!puzzle.completed) {
         state.elapsed += dt;
         if (state.timeLimit > 0) {
@@ -646,7 +709,7 @@
         }
       }
 
-      if (!state.timeUp) {
+      if (!state.timeUp && !state.defeated) {
         updateMovingPlatforms(platforms, background.time);
         const hitTargetIds = new Set();
         for (let i = 0; i < allLasers.length; i += 1) {
@@ -671,11 +734,13 @@
         for (let i = 0; i < players.length; i += 1) {
           players[i].update(dt, input, activeLevel.world, activeLevel.physics, platforms);
         }
-        hazards.update(dt, players);
-        traps.update(dt, players);
+        hazards.update(dt, players, handlePlayerDamage);
+        traps.update(dt, players, handlePlayerDamage);
+        drafts.update(dt, players, handlePlayerDamage);
       }
     }
     updateTimerHud();
+    updateHealthHud();
 
     const reflectingIds = new Set();
     for (let l = 0; l < allLasers.length; l += 1) {
@@ -712,6 +777,9 @@
       players[i].draw(ctx, activeLevel.world.floorY, platforms, activeLevel.world.floorSegments);
     }
 
+    // Billowing charcoal smoke drafts swirl menacingly across puzzle areas
+    drafts.draw(ctx);
+
     for (let i = 0; i < allLasers.length; i += 1) {
       allLasers[i].drawLaser(ctx);
     }
@@ -722,7 +790,7 @@
     background.drawVignette(ctx);
 
     if (state.showGrid) {
-      drawSetupOverlay(ctx, activeLevel.world, platforms, players, theodolite, puzzle, mirrors, traps);
+      drawSetupOverlay(ctx, activeLevel.world, platforms, players, theodolite, puzzle, mirrors, traps, drafts);
     }
 
     ctx.restore();

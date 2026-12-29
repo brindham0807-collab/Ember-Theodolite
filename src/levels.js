@@ -399,6 +399,10 @@
           { x: 1330, y: 170, radius: 175 }
         ]
       },
+      // Subtle volcanic ash draft sweeping high over the center chasm
+      charcoalDrafts: [
+        { id: "l3-draft-c", x: 800, y: 396, w: 150, h: 86, damagePerTick: 10, tickInterval: 0.45, motion: { axis: "x", range: 260, speed: 0.72, phase: 0 } }
+      ],
       platforms: [
         // --- Laser-Powered Bridges across BOTH lava chasms (Phase 10) ---
         { id: "west-bridge-plat", label: "Laser Bridge W", x: 388, y: 728, w: 284, h: 14, type: "inactiveBridge", style: "laserBridge" },
@@ -693,6 +697,12 @@
           h: 58,
           motion: { axis: "y", range: 78, speed: 1.55, phase: Math.PI }
         }
+      ],
+      // Moving Charcoal Smoke Draft hazards (Phase 15: Dangerous Charcoal Draft!)
+      charcoalDrafts: [
+        { id: "draft-west", x: 270, y: 540, w: 138, h: 92, damagePerTick: 12, tickInterval: 0.42, motion: { axis: "x", range: 112, speed: 0.92, phase: 0 } },
+        { id: "draft-core", x: 800, y: 398, w: 154, h: 90, damagePerTick: 12, tickInterval: 0.42, motion: { axis: "x", range: 185, speed: 0.82, phase: 1.4 } },
+        { id: "draft-east", x: 1290, y: 544, w: 138, h: 92, damagePerTick: 12, tickInterval: 0.42, motion: { axis: "x", range: 116, speed: 0.88, phase: Math.PI } }
       ],
       platforms: [
         // --- Area I / II / III bulkhead lintels + gear-driven gates ---
