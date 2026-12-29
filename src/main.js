@@ -6,6 +6,7 @@
   "use strict";
 
   const STORAGE_KEY = "ember-theodolite-unlocked-level";
+  const COMPLETED_KEY = "ember-theodolite-completed-levels";
 
   const {
     levels,
@@ -75,6 +76,18 @@
   const unlockNoteEl = document.getElementById("unlockNote");
   const nextLevelBtn = document.getElementById("nextLevelBtn");
   const playAgainBtn = document.getElementById("playAgainBtn");
+  const winLevelsNoteEl = document.getElementById("winLevelsNote");
+
+  // Grand Final Victory Screen elements (Phase 20)
+  const victoryModal = document.getElementById("victoryModal");
+  const vicTotalLevelsEl = document.getElementById("vicTotalLevels");
+  const vicCompletedLevelsEl = document.getElementById("vicCompletedLevels");
+  const vicFinalTimeEl = document.getElementById("vicFinalTime");
+  const vicPlayerEl = document.getElementById("vicPlayer");
+  const vicLevelListEl = document.getElementById("vicLevelList");
+  const vicReplayBtn = document.getElementById("vicReplayBtn");
+  const vicRestartGameBtn = document.getElementById("vicRestartGameBtn");
+  const vicCloseBtn = document.getElementById("vicCloseBtn");
 
   // Theodolite live telemetry elements
   const laserDotEl = document.getElementById("laserDot");
@@ -100,7 +113,25 @@
     }
   }
 
+  function loadCompletedLevels() {
+    try {
+      const raw = JSON.parse(window.localStorage.getItem(COMPLETED_KEY) || "[]");
+      return new Set(Array.isArray(raw) ? raw.filter((id) => Number.isFinite(Number(id))).map(Number) : []);
+    } catch (_err) {
+      return new Set();
+    }
+  }
+
+  function saveCompletedLevels(set) {
+    try {
+      window.localStorage.setItem(COMPLETED_KEY, JSON.stringify(Array.from(set).sort((a, b) => a - b)));
+    } catch (_err) {
+      // Ignore storage errors
+    }
+  }
+
   let unlockedLevel = loadUnlockedLevel();
+  let completedLevels = loadCompletedLevels();
   let lastUnlockedReward = null;
 
   // Cache baked room backgrounds so switching between levels is instantaneous
@@ -140,6 +171,7 @@
     elapsed: 0,
     timeUp: false,
     defeated: false,
+    victoryDismissed: false,
     screenDamageFlash: 0
   };
 
@@ -205,15 +237,17 @@
     levelBtns.forEach((btn) => {
       const id = Number(btn.dataset.level);
       const isLocked = id > unlockedLevel;
+      const isDone = completedLevels.has(id);
       btn.disabled = isLocked;
       btn.classList.toggle("locked", isLocked);
+      btn.classList.toggle("completed", isDone);
       btn.classList.toggle("active", id === activeLevel.id);
-      btn.textContent = isLocked ? `L${id} 🔒` : `L${id}`;
+      btn.textContent = isLocked ? `L${id} 🔒` : isDone ? `L${id} ✓` : `L${id}`;
       if (isLocked) {
         btn.title = `Complete Level ${id - 1} to unlock Level ${id}`;
       } else {
         const lv = levels.find((l) => l.id === id);
-        btn.title = lv ? `Level ${id}: ${lv.title} (${id})` : `Level ${id}`;
+        btn.title = lv ? `Level ${id}: ${lv.title} (${id})${isDone ? " — Completed" : ""}` : `Level ${id}`;
       }
     });
   }
@@ -225,6 +259,7 @@
     currentLevelIndex = index;
     activeLevel = targetLevel;
     lastUnlockedReward = null;
+    state.victoryDismissed = false;
     background = getBackground(activeLevel);
     hazards = new LavaHazardSystem(activeLevel.world.lavaPits);
     traps = new ChamberTrapSystem(activeLevel.fireTraps, activeLevel.movingObstacles);
@@ -251,7 +286,7 @@
 
     if (levelSubtitleEl) {
       levelSubtitleEl.textContent =
-        activeLevel.id === 5 ? "LEVEL 5 · PHASE 19 · FINAL PUZZLE" : activeLevel.subtitle;
+        activeLevel.id === 5 ? "LEVEL 5 · PHASE 20 · FINALE" : activeLevel.subtitle;
     }
     if (guideTitleEl) {
       if (activeLevel.id === 1) {
@@ -345,7 +380,10 @@
     }
     basicsCard.hidden = !state.showGuide;
     if (winBanner && puzzle) {
-      winBanner.hidden = !puzzle.completed;
+      winBanner.hidden = !puzzle.completed || activeLevel.id === levels[levels.length - 1].id;
+    }
+    if (victoryModal && puzzle && !puzzle.completed) {
+      victoryModal.hidden = true;
     }
     if (timeoutBanner) {
       timeoutBanner.hidden = !state.timeUp;
@@ -444,7 +482,53 @@
     updateTimerHud();
   }
 
+  function renderVictoryBreakdown() {
+    if (!vicLevelListEl) return;
+    vicLevelListEl.innerHTML = levels
+      .map((lv) => {
+        const done = completedLevels.has(lv.id);
+        return `<button type="button" class="vic-lvl-chip ${done ? "done" : ""}" data-vic-level="${lv.id}" title="Play Level ${lv.id}: ${lv.title}">
+          <span class="vic-chip-mark">${done ? "✓" : "○"}</span>
+          <span>L${lv.id} · ${lv.title}</span>
+        </button>`;
+      })
+      .join("");
+
+    vicLevelListEl.querySelectorAll("[data-vic-level]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const id = Number(chip.dataset.vicLevel);
+        const idx = levels.findIndex((lv) => lv.id === id);
+        if (idx !== -1) {
+          if (victoryModal) victoryModal.hidden = true;
+          loadLevel(idx);
+        }
+      });
+    });
+  }
+
+  function showFinalVictoryScreen() {
+    if (!victoryModal) return;
+    if (vicTotalLevelsEl) vicTotalLevelsEl.textContent = String(levels.length);
+    if (vicCompletedLevelsEl) vicCompletedLevelsEl.textContent = `${completedLevels.size} / ${levels.length}`;
+    if (vicFinalTimeEl) vicFinalTimeEl.textContent = `${state.elapsed.toFixed(1)}s`;
+    if (vicPlayerEl) vicPlayerEl.textContent = puzzle.completedBy || "P1 · Ember";
+    renderVictoryBreakdown();
+    victoryModal.hidden = false;
+  }
+
+  function restartEntireGame() {
+    completedLevels.clear();
+    saveCompletedLevels(completedLevels);
+    lastUnlockedReward = null;
+    if (victoryModal) victoryModal.hidden = true;
+    if (winBanner) winBanner.hidden = true;
+    loadLevel(0);
+  }
+
   function handleLevelCompletion() {
+    completedLevels.add(activeLevel.id);
+    saveCompletedLevels(completedLevels);
+
     const nextIdx = currentLevelIndex + 1;
     if (nextIdx < levels.length) {
       const nextLv = levels[nextIdx];
@@ -452,8 +536,15 @@
         unlockedLevel = nextLv.id;
         saveUnlockedLevel(unlockedLevel);
         lastUnlockedReward = nextLv;
-        syncLevelButtons();
       }
+    }
+    syncLevelButtons();
+
+    // Final level (Level 5) unveils the grand Final Victory Screen!
+    if (nextIdx >= levels.length && victoryModal) {
+      if (winBanner) winBanner.hidden = true;
+      showFinalVictoryScreen();
+      return;
     }
 
     if (winBanner) {
@@ -471,6 +562,10 @@
       }
       if (winPlayerEl) {
         winPlayerEl.textContent = puzzle.completedBy || "Player";
+      }
+      if (winLevelsNoteEl) {
+        winLevelsNoteEl.textContent = `Levels Completed: ${completedLevels.size} / ${levels.length}`;
+        winLevelsNoteEl.hidden = false;
       }
       if (winTimeNoteEl) {
         if (state.timeLimit > 0) {
@@ -522,7 +617,8 @@
       hitReadoutEl.textContent = t.laserOn ? `${t.target}${bounceTag}` : "OFF";
     }
     updatePuzzleChainHud();
-    if (winBanner && puzzle.completed && winBanner.hidden) {
+    const isFinalVisible = victoryModal && !victoryModal.hidden;
+    if (puzzle.completed && !isFinalVisible && winBanner && winBanner.hidden && !state.victoryDismissed) {
       handleLevelCompletion();
     }
   }
@@ -549,7 +645,9 @@
     traps.reset();
     drafts.reset();
     resetTimer();
+    state.victoryDismissed = false;
     lastUnlockedReward = null;
+    if (victoryModal) victoryModal.hidden = true;
     syncHudState();
   }
 
@@ -669,6 +767,18 @@
   }
   if (playAgainBtn) {
     playAgainBtn.addEventListener("click", resetScene);
+  }
+  if (vicReplayBtn) {
+    vicReplayBtn.addEventListener("click", resetScene);
+  }
+  if (vicRestartGameBtn) {
+    vicRestartGameBtn.addEventListener("click", restartEntireGame);
+  }
+  if (vicCloseBtn) {
+    vicCloseBtn.addEventListener("click", () => {
+      state.victoryDismissed = true;
+      if (victoryModal) victoryModal.hidden = true;
+    });
   }
   if (nextLevelBtn) {
     nextLevelBtn.addEventListener("click", () => {

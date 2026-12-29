@@ -378,6 +378,172 @@ body {
   z-index: 3;
 }
 
+/* ---------- Completed Level Badge ---------- */
+.lvl-btn.completed:not(.active) {
+  color: #7ef9ee;
+}
+
+/* ---------- Grand Final Victory Screen (Phase 20) ---------- */
+.victory-modal {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 42%, rgba(255, 168, 56, 0.2), rgba(8, 10, 16, 0.84) 70%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 10;
+}
+
+.victory-modal[hidden] {
+  display: none;
+}
+
+.victory-card {
+  width: min(560px, 100%);
+  padding: 26px 28px 24px;
+  border-radius: 18px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(24, 28, 40, 0.96), rgba(14, 17, 25, 0.96));
+  border: 1.5px solid rgba(242, 201, 107, 0.65);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.78), 0 0 56px rgba(255, 155, 66, 0.22);
+}
+
+.victory-crest {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 8px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(255, 224, 122, 0.34), rgba(217, 164, 65, 0.12));
+  border: 1.5px solid var(--brass-bright);
+  color: var(--brass-bright);
+  font-size: 22px;
+  box-shadow: 0 0 24px rgba(242, 201, 107, 0.4);
+}
+
+.victory-kicker {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--teal);
+  margin-bottom: 4px;
+}
+
+.victory-card h2 {
+  margin: 0 0 6px;
+  font-size: 32px;
+  letter-spacing: 0.02em;
+  color: var(--brass-bright);
+}
+
+.victory-sub {
+  margin: 0 0 18px;
+  font-size: 13.5px;
+  color: var(--parchment);
+  opacity: 0.92;
+}
+
+.victory-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.vstat {
+  padding: 10px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.vstat.accent {
+  background: rgba(78, 205, 196, 0.12);
+  border-color: rgba(78, 205, 196, 0.45);
+}
+
+.vstat-label {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.vstat strong {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 18px;
+  color: var(--parchment);
+}
+
+.vstat.accent strong {
+  color: #8ff7ee;
+}
+
+.vic-level-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+
+.vic-lvl-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.vic-lvl-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--brass-bright);
+  color: var(--parchment);
+}
+
+.vic-lvl-chip.done {
+  border-color: rgba(78, 205, 196, 0.52);
+  background: rgba(78, 205, 196, 0.14);
+  color: #eaffff;
+}
+
+.vic-chip-mark {
+  font-weight: 900;
+  color: var(--teal);
+}
+
+.victory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.win-btn.subtle {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--text-muted);
+}
+
+.win-btn.subtle:hover {
+  color: var(--parchment);
+  background: rgba(255, 255, 255, 0.12);
+}
+
 .chain-arrow {
   color: rgba(217, 164, 65, 0.55);
 }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ember Theodolite — Level 5 · Phase 19: Central Furnace Gate</title>
+  <title>Ember Theodolite — Complete Edition (All 20 Phases)</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -21,7 +21,7 @@
       <header class="hud-top">
         <div class="hud-left">
           <div class="title-badge">
-            <div class="title-kicker" id="levelSubtitle">LEVEL 5 · PHASE 19 · FINAL PUZZLE</div>
+            <div class="title-kicker" id="levelSubtitle">LEVEL 5 · PHASE 20 · FINALE</div>
             <h1>Ember Theodolite</h1>
           </div>
 
@@ -179,16 +179,50 @@
         </div>
       </section>
 
+      <!-- Grand Final Victory Screen (Phase 20: Game Completion!) -->
+      <section class="victory-modal" id="victoryModal" hidden aria-live="polite" aria-label="Final victory screen">
+        <div class="victory-card">
+          <div class="victory-crest" aria-hidden="true">&#10022;</div>
+          <div class="victory-kicker">GRAND FINALE CONQUERED &middot; ALL MECHANISMS MASTERED</div>
+          <h2>Victory!</h2>
+          <p class="victory-sub"><span id="vicPlayer">P1 &middot; Ember</span> passed through the blazing <strong>Central Furnace Gate</strong>.</p>
+
+          <div class="victory-stats">
+            <div class="vstat">
+              <span class="vstat-label">Total Levels</span>
+              <strong id="vicTotalLevels">5</strong>
+            </div>
+            <div class="vstat accent">
+              <span class="vstat-label">Completed</span>
+              <strong id="vicCompletedLevels">5 / 5</strong>
+            </div>
+            <div class="vstat">
+              <span class="vstat-label">Final Time</span>
+              <strong id="vicFinalTime">0.0s</strong>
+            </div>
+          </div>
+
+          <div class="vic-level-list" id="vicLevelList" aria-label="Level completion breakdown"></div>
+
+          <div class="victory-actions">
+            <button type="button" id="vicReplayBtn" class="win-btn primary">Replay Level 5 <span class="btn-key">R</span></button>
+            <button type="button" id="vicRestartGameBtn" class="win-btn">Restart Game (L1)</button>
+            <button type="button" id="vicCloseBtn" class="win-btn subtle">Explore</button>
+          </div>
+        </div>
+      </section>
+
       <!-- Level Complete Banner -->
       <section class="win-banner" id="winBanner" hidden aria-live="polite">
         <div class="win-kicker" id="winKicker">ALL PUZZLES SOLVED · EXIT REACHED</div>
-        <h2 id="winTitle">Level 3 Complete!</h2>
-        <p><span id="winPlayer">P2 · Theodolite</span> conquered the Underground Forge.</p>
+        <h2 id="winTitle">Level Complete!</h2>
+        <p><span id="winPlayer">P2 · Theodolite</span> escaped through the unlocked door.</p>
+        <p class="time-note" id="winLevelsNote" hidden></p>
         <p class="time-note" id="winTimeNote" hidden></p>
         <p class="unlock-note" id="unlockNote" hidden></p>
         <div class="win-actions">
           <button type="button" id="nextLevelBtn" class="win-btn primary" hidden>Next Level &rarr;</button>
-          <button type="button" id="playAgainBtn" class="win-btn">Restart <span class="btn-key">R</span></button>
+          <button type="button" id="playAgainBtn" class="win-btn">Replay <span class="btn-key">R</span></button>
         </div>
       </section>
 
