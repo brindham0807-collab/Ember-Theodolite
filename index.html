@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ember Theodolite — Level 1 · Phase 1: Game Setup</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="stage-shell">
+    <!-- Full-frame 16:9 Canvas Stage -->
+    <div class="canvas-frame" id="canvasFrame">
+      <canvas
+        id="gameCanvas"
+        width="1280"
+        height="720"
+        aria-label="Ember Theodolite 2D blacksmith workshop game canvas"
+      ></canvas>
+
+      <!-- Minimal HUD Overlay -->
+      <header class="hud-top">
+        <div class="title-badge">
+          <div class="title-kicker">LEVEL 1 · BEGINNER · PHASE 1</div>
+          <h1>Ember Theodolite</h1>
+        </div>
+
+        <nav class="hud-actions" aria-label="Setup tools">
+          <button type="button" id="toggleGridBtn" class="hud-btn" title="Toggle coordinate grid &amp; spawn markers (G)">
+            <span class="btn-key">G</span>
+            <span>Setup Grid</span>
+          </button>
+          <button type="button" id="resetBtn" class="hud-btn" title="Reset players to starting positions (R)">
+            <span class="btn-key">R</span>
+            <span>Reset Start</span>
+          </button>
+          <button type="button" id="toggleGuideBtn" class="hud-btn" title="Toggle Phase 1 basics guide (H)">
+            <span class="btn-key">H</span>
+            <span>Basics Guide</span>
+          </button>
+        </nav>
+      </header>
+
+      <!-- Collapsible Learn-the-Basics Phase 1 Card -->
+      <aside class="basics-card" id="basicsCard" hidden aria-label="Phase 1 learning guide">
+        <div class="basics-header">
+          <h2>Phase 1: Game Setup</h2>
+          <button type="button" id="closeGuideBtn" class="close-btn" aria-label="Close guide">&times;</button>
+        </div>
+        <p class="basics-subtitle">Core building blocks initialized in this scene:</p>
+        <ul class="checklist">
+          <li>
+            <span class="check-dot" aria-hidden="true">&#10003;</span>
+            <div>
+              <strong>2D Game Environment</strong>
+              <small><code>1280&times;720</code> canvas, <code>requestAnimationFrame</code> loop, floor plane &amp; room walls (<code>src/config.js</code>, <code>src/main.js</code>).</small>
+            </div>
+          </li>
+          <li>
+            <span class="check-dot" aria-hidden="true">&#10003;</span>
+            <div>
+              <strong>Blacksmith Room Background</strong>
+              <small>Layered workshop artwork with animated forge glow, rising embers, smoke &amp; lantern halos (<code>src/background.js</code>).</small>
+            </div>
+          </li>
+          <li>
+            <span class="check-dot" aria-hidden="true">&#10003;</span>
+            <div>
+              <strong>Players &amp; Starting Positions</strong>
+              <small>Two playable characters spawned on the floor with brass start markers: <strong>P1 Ember</strong> &amp; <strong>P2 Theodolite</strong> (<code>src/players.js</code>).</small>
+            </div>
+          </li>
+        </ul>
+        <div class="basics-coords" id="basicsCoords">
+          <div>
+            <span class="swatch p1"></span>
+            <span>P1 Start:</span>
+            <code id="p1StartLabel">(250, 584)</code>
+          </div>
+          <div>
+            <span class="swatch p2"></span>
+            <span>P2 Start:</span>
+            <code id="p2StartLabel">(1030, 584)</code>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Subtle bottom control legend -->
+      <footer class="hud-bottom" aria-label="Controls">
+        <div class="control-pill">
+          <span class="swatch p1"></span>
+          <strong>P1 Ember</strong>
+          <kbd>A</kbd><kbd>D</kbd> move &middot; <kbd>W</kbd>/<kbd>Space</kbd> jump
+        </div>
+        <div class="control-pill divider" aria-hidden="true">&bull;</div>
+        <div class="control-pill">
+          <span class="swatch p2"></span>
+          <strong>P2 Theodolite</strong>
+          <kbd>&larr;</kbd><kbd>&rarr;</kbd> move &middot; <kbd>&uarr;</kbd> jump
+        </div>
+        <div class="control-pill divider" aria-hidden="true">&bull;</div>
+        <div class="control-pill muted">
+          <kbd>G</kbd> grid &middot; <kbd>R</kbd> reset &middot; <kbd>H</kbd> basics
+        </div>
+      </footer>
+    </div>
+  </main>
+
+  <!-- Classic ordered scripts so index.html works via both file:// and HTTP servers -->
+  <script src="src/config.js"></script>
+  <script src="src/input.js"></script>
+  <script src="src/background.js"></script>
+  <script src="src/players.js"></script>
+  <script src="src/overlay.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>
