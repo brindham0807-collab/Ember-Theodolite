@@ -82,13 +82,13 @@
   const dirReadoutEl = document.getElementById("dirReadout");
   const hitReadoutEl = document.getElementById("hitReadout");
 
-  // Load persisted progression (L1–L4 unlocked so Phase 13 Dark Mechanical Chamber is playable immediately!)
+  // Load persisted progression (L1–L5 unlocked so Phase 16 Combined Puzzle is playable immediately!)
   function loadUnlockedLevel() {
     try {
       const raw = Number(window.localStorage.getItem(STORAGE_KEY));
-      return Number.isFinite(raw) && raw >= 4 ? Math.min(levels.length, raw) : 4;
+      return Number.isFinite(raw) && raw >= 5 ? Math.min(levels.length, raw) : 5;
     } catch (_err) {
-      return 4;
+      return 5;
     }
   }
 
@@ -112,8 +112,8 @@
     return backgroundCache.get(level.id);
   }
 
-  // Active level state (boots straight into Level 4 Dark Mechanical Chamber for Phase 13!)
-  let currentLevelIndex = Math.min(3, levels.length - 1);
+  // Active level state (boots straight into Level 5 Combined Puzzle for Phase 16!)
+  let currentLevelIndex = Math.min(4, levels.length - 1);
   let activeLevel = levels[currentLevelIndex];
   let background = null;
   let hazards = null;
@@ -251,7 +251,7 @@
 
     if (levelSubtitleEl) {
       levelSubtitleEl.textContent =
-        activeLevel.id === 4 ? "LEVEL 4 · PHASE 15" : activeLevel.subtitle;
+        activeLevel.id === 5 ? "LEVEL 5 · PHASE 16" : activeLevel.subtitle;
     }
     if (guideTitleEl) {
       if (activeLevel.id === 1) {
@@ -260,8 +260,10 @@
         guideTitleEl.textContent = "Level 2: Connected Mirror & Gear Challenge";
       } else if (activeLevel.id === 3) {
         guideTitleEl.textContent = "Level 3: Underground Forge";
-      } else {
+      } else if (activeLevel.id === 4) {
         guideTitleEl.textContent = "Level 4: Dark Mechanical Chamber";
+      } else {
+        guideTitleEl.textContent = "Level 5: Clockwork Reactor (Combined)";
       }
     }
     if (guideWorldLabel) {
@@ -397,6 +399,12 @@
               : "chain-step";
       const icon = t.active ? " ✓" : !isNext && puzzle.enforceSequence ? " 🔒" : "";
       parts.push(`<span class="${cls}">${t.label}${icon}</span>`);
+      parts.push(`<span class="chain-arrow" aria-hidden="true">&rarr;</span>`);
+    }
+    if (activeLevel.requireAllMechanisms && bridges && bridges.bridges.length > 0) {
+      const bReady = bridges.bridges.filter((b) => b.walkable).length;
+      const bTotal = bridges.bridges.length;
+      parts.push(`<span class="chain-step ${bReady === bTotal ? "done" : ""}">BR ${bReady}/${bTotal}</span>`);
       parts.push(`<span class="chain-arrow" aria-hidden="true">&rarr;</span>`);
     }
     const exitCls = puzzle.solved ? "chain-step done" : "chain-step";
@@ -677,6 +685,7 @@
     if (input.wasPressed("Digit2")) loadLevel(1);
     if (input.wasPressed("Digit3")) loadLevel(2);
     if (input.wasPressed("Digit4")) loadLevel(3);
+    if (input.wasPressed("Digit5")) loadLevel(4);
     if (input.wasPressed("Tab")) cycleActiveLaser();
     if (input.wasPressed("KeyG")) toggleGrid();
     if (input.wasPressed("KeyR")) resetScene();
@@ -728,7 +737,14 @@
             hitTargetIds.add(laser.ray.hitTargetId);
           }
         }
-        puzzle.update(dt, hitTargetIds, players);
+        // In Combined Puzzle mode (Level 5), require ALL gears, targets & laser bridges active!
+        const allMechanismsReady = () => {
+          if (!activeLevel.requireAllMechanisms) return true;
+          const allBridgesOn = bridges.bridges.every((b) => b.walkable);
+          const allGearsOn = gears.trains.every((tr) => tr.active);
+          return allBridgesOn && allGearsOn;
+        };
+        puzzle.update(dt, hitTargetIds, players, allMechanismsReady);
         bridges.update(dt, theodolite, puzzle, platforms);
         gears.update(dt, puzzle, platforms);
         for (let i = 0; i < players.length; i += 1) {

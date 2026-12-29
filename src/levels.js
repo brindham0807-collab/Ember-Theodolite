@@ -913,6 +913,313 @@
         { ...PLAYER_TEMPLATES.p1, startX: 116, startY: 768, facing: 1 },
         { ...PLAYER_TEMPLATES.p2, startX: 1216, startY: 768, facing: -1 }
       ]
+    },
+
+    // =========================================================================
+    // LEVEL 5 — Grand Clockwork Spire (Phase 16: Combined Master Puzzle!)
+    // Combines: 3 Laser Sources + 4 Mirrors + 2 Laser Bridges + 3 Sequential
+    // Moving Gear Trains + Lava Chasms + Fire Traps + Charcoal Smoke Draft!
+    // Solution Sequence (strict 1 → 2 → 3):
+    //   1. S1 (amber) → M1 (45°) → SEQ 1 (spins West gears + powers BRIDGE W!)
+    //   2. T1 (teal)  → ~90° N   → SEQ 2 (moving Center gear cluster!)
+    //   3. S2 (violet)→ M2 (135°)→ SEQ 3 (spins East gears + BRIDGE E + Exit Gate!)
+    // =========================================================================
+    {
+      id: 5,
+      shortName: "L5",
+      title: "Clockwork Reactor",
+      subtitle: "LEVEL 5 · PHASE 16",
+      theme: "mechanical",
+      timeLimit: 110, // seconds
+      requireAllMechanisms: true,
+      world: {
+        width: 1600,
+        height: 900,
+        floorY: 744,
+        leftWall: 64,
+        rightWall: 1536,
+        ceilingY: 72,
+        gridSize: 100,
+        // Split steel islands suspended above dual volcanic lava chasms!
+        floorSegments: [
+          { x: 0, y: 744, w: 388, h: 156 },
+          { x: 672, y: 716, w: 256, h: 184 },
+          { x: 1212, y: 744, w: 388, h: 156 }
+        ],
+        lavaPits: [
+          { id: "c-west-lava", label: "LAVA CHASM", x: 388, y: 832, w: 284 },
+          { id: "c-east-lava", label: "LAVA CHASM", x: 928, y: 832, w: 284 }
+        ]
+      },
+      physics: SHARED_PHYSICS,
+      background: {
+        forgeGlow: { x: 260, y: 720, radius: 220 },
+        emberOrigin: { x: 800, y: 810, spreadX: 640 },
+        lanterns: [
+          { x: 260, y: 150, radius: 155 },
+          { x: 800, y: 140, radius: 165 },
+          { x: 1340, y: 150, radius: 155 }
+        ]
+      },
+      // Cyclic fire traps on the reactor islands
+      fireTraps: [
+        { id: "c-fire-w", x: 204, y: 744, w: 58, height: 112, idleTime: 1.55, warnTime: 0.65, activeTime: 1.15, phaseOffset: 0 },
+        { id: "c-fire-c", x: 771, y: 716, w: 58, height: 110, idleTime: 1.65, warnTime: 0.65, activeTime: 1.1, phaseOffset: 0.9 },
+        { id: "c-fire-e", x: 1252, y: 744, w: 58, height: 112, idleTime: 1.55, warnTime: 0.65, activeTime: 1.15, phaseOffset: 1.6 }
+      ],
+      // Two vertical moving piston obstacles
+      movingObstacles: [
+        {
+          id: "c-obs-west",
+          label: "Piston W",
+          x: 312,
+          y: 604,
+          w: 52,
+          h: 52,
+          motion: { axis: "y", range: 64, speed: 1.4, phase: 0 }
+        },
+        {
+          id: "c-obs-east",
+          label: "Piston E",
+          x: 1316,
+          y: 604,
+          w: 52,
+          h: 52,
+          motion: { axis: "y", range: 64, speed: 1.4, phase: Math.PI }
+        }
+      ],
+      // Drifting charcoal smoke draft over the center core
+      charcoalDrafts: [
+        { id: "c-draft-core", x: 800, y: 392, w: 150, h: 88, damagePerTick: 10, tickInterval: 0.45, motion: { axis: "x", range: 210, speed: 0.8, phase: 0 } }
+      ],
+      platforms: [
+        // --- Laser-Powered Bridges across BOTH chasms ---
+        { id: "c-west-bridge-plat", label: "Laser Bridge W", x: 388, y: 728, w: 284, h: 14, type: "inactiveBridge", style: "laserBridge" },
+        { id: "c-east-bridge-plat", label: "Laser Bridge E", x: 928, y: 728, w: 284, h: 14, type: "inactiveBridge", style: "laserBridge" },
+
+        // --- Moving chasm safety ferries + central step ---
+        { id: "c-west-ferry", label: "Lava Ferry W", x: 471, y: 636, w: 118, h: 18, type: "oneWay", style: "moving", motion: { axis: "x", range: 76, speed: 1.1, phase: 0 } },
+        { id: "c-east-ferry", label: "Lava Ferry E", x: 1011, y: 636, w: 118, h: 18, type: "oneWay", style: "moving", motion: { axis: "x", range: 76, speed: 1.1, phase: Math.PI } },
+        { id: "c-center-mid", label: "Core Step", x: 724, y: 606, w: 152, h: 18, type: "oneWay", style: "iron" },
+        { id: "c-center-deck", label: "Theodolite Deck", x: 688, y: 500, w: 224, h: 22, type: "oneWay", style: "timber" },
+
+        // --- Suspended steel baffles ---
+        { id: "c-west-baffle", label: "Steel Baffle", x: 492, y: 210, w: 34, h: 176, type: "solid", style: "baffle" },
+        { id: "c-east-baffle", label: "Steel Baffle", x: 1074, y: 210, w: 34, h: 176, type: "solid", style: "baffle" },
+
+        // --- Final Vault Gate guarding the Exit Door ---
+        { id: "c-exit-lintel", label: "Exit Lintel", x: 1372, y: 544, w: 34, h: 68, type: "solid", style: "wall" },
+        { id: "c-exit-gate", label: "Vault Gate", x: 1372, y: 612, w: 34, h: 132, type: "solid", style: "gearGate", linkedTargetId: "c-target-3", accent: "#c77dff" }
+      ],
+      theodolite: {
+        id: "c-t1",
+        label: "T1",
+        baseX: 800,
+        baseY: 500,
+        pivotHeight: 56,     // Optical pivot at (800, 444)
+        lensOffset: 34,
+        defaultAngleDeg: 135,// Starts angled away so player intentionally sequences 1 → 2 → 3!
+        rotateSpeedDeg: 90,
+        fineMultiplier: 0.25,
+        laserOn: true,
+        maxRange: 1900,
+        maxBounces: 6,
+        ceilingY: 72,
+        color: "#4ecdc4",
+        coreColor: "#eaffff",
+        controls: {
+          rotateCCW: ["KeyQ"],
+          rotateCW: ["KeyE"],
+          fine: ["ShiftLeft", "ShiftRight"],
+          toggleLaser: ["KeyF"]
+        }
+      },
+      extraLasers: [
+        {
+          id: "c-s1",
+          label: "S1",
+          isAuxiliary: true,
+          baseX: 84,
+          baseY: 520,
+          lensOffset: 24,
+          defaultAngleDeg: 0,
+          rotateSpeedDeg: 78,
+          fineMultiplier: 0.25,
+          laserOn: true,
+          maxRange: 1900,
+          maxBounces: 6,
+          ceilingY: 72,
+          color: "#ff9b42",
+          coreColor: "#fff4d6",
+          controls: {
+            rotateCCW: ["KeyQ"],
+            rotateCW: ["KeyE"],
+            fine: ["ShiftLeft", "ShiftRight"],
+            toggleLaser: ["KeyF"]
+          }
+        },
+        {
+          id: "c-s2",
+          label: "S2",
+          isAuxiliary: true,
+          baseX: 1516,
+          baseY: 520,
+          lensOffset: 24,
+          defaultAngleDeg: 180,
+          rotateSpeedDeg: 78,
+          fineMultiplier: 0.25,
+          laserOn: true,
+          maxRange: 1900,
+          maxBounces: 6,
+          ceilingY: 72,
+          color: "#c77dff",
+          coreColor: "#f7ebff",
+          controls: {
+            rotateCCW: ["KeyQ"],
+            rotateCW: ["KeyE"],
+            fine: ["ShiftLeft", "ShiftRight"],
+            toggleLaser: ["KeyF"]
+          }
+        }
+      ],
+      mirrors: [
+        { id: "c-mirror-1", label: "M1", x: 260, y: 520, angleDeg: 60, length: 90 },
+        { id: "c-mirror-2", label: "M2", x: 1340, y: 520, angleDeg: 120, length: 90 },
+        { id: "c-mirror-3", label: "M3", x: 568, y: 428, angleDeg: 135, length: 78 },
+        { id: "c-mirror-4", label: "M4", x: 1032, y: 428, angleDeg: 45, length: 78 }
+      ],
+      laserBridges: [
+        {
+          id: "c-west-bridge",
+          platformId: "c-west-bridge-plat",
+          shortLabel: "BRIDGE W",
+          linkedTargetId: "c-target-1",
+          x: 388,
+          y: 728,
+          w: 284,
+          h: 14,
+          growFrom: "right",
+          color: "#ff9b42",
+          chargeTime: 0.45,
+          emitter: { x: 678, y: 696, radius: 18 }
+        },
+        {
+          id: "c-east-bridge",
+          platformId: "c-east-bridge-plat",
+          shortLabel: "BRIDGE E",
+          linkedTargetId: "c-target-3",
+          x: 928,
+          y: 728,
+          w: 284,
+          h: 14,
+          growFrom: "left",
+          color: "#c77dff",
+          chargeTime: 0.45,
+          emitter: { x: 922, y: 696, radius: 18 }
+        }
+      ],
+      gearTrains: [
+        {
+          id: "c-west-train",
+          linkedTargetId: "c-target-1",
+          accent: "#ff9b42",
+          speed: 2.1,
+          gears: [
+            { x: 260, y: 290, radius: 30, teeth: 14, color: "#d9923f", spokes: 5 },
+            { x: 308, y: 322, radius: 24, teeth: 12, color: "#9da9be", spokes: 4 },
+            { x: 358, y: 352, radius: 28, teeth: 12, color: "#d9a441", spokes: 5 }
+          ]
+        },
+        {
+          id: "c-center-train",
+          linkedTargetId: "c-target-2",
+          followTargetId: "c-target-2",
+          accent: "#ffd166",
+          speed: 2.35,
+          gears: [
+            { x: 752, y: 136, radius: 22, teeth: 10, color: "#d9a441", spokes: 4 },
+            { x: 800, y: 136, radius: 26, teeth: 12, color: "#ffd166", spokes: 4 },
+            { x: 848, y: 136, radius: 22, teeth: 10, color: "#a0aec4", spokes: 4 }
+          ]
+        },
+        {
+          id: "c-east-train",
+          linkedTargetId: "c-target-3",
+          gateIds: ["c-exit-gate"],
+          accent: "#c77dff",
+          speed: 2.1,
+          winchAnchor: { x: 1388, y: 538 },
+          gears: [
+            { x: 1340, y: 290, radius: 30, teeth: 14, color: "#c77dff", spokes: 5 },
+            { x: 1292, y: 322, radius: 24, teeth: 12, color: "#9da9be", spokes: 4 },
+            { x: 1242, y: 352, radius: 28, teeth: 12, color: "#d9a441", spokes: 5 }
+          ]
+        }
+      ],
+      puzzle: {
+        enforceSequence: true,
+        targets: [
+          {
+            id: "c-target-1",
+            order: 1,
+            label: "SEQ 1",
+            x: 260,
+            y: 214,
+            radius: 26,
+            chargeTime: 0.45,
+            accent: "#ff9b42",
+            conduit: [
+              { x: 260, y: 240 },
+              { x: 260, y: 396 },
+              { x: 388, y: 396 },
+              { x: 388, y: 728 }
+            ],
+            extraConduit: [
+              { x: 260, y: 188 },
+              { x: 260, y: 146 },
+              { x: 800, y: 146 },
+              { x: 800, y: 164 }
+            ]
+          },
+          {
+            id: "c-target-2",
+            order: 2,
+            label: "SEQ 2",
+            x: 800,
+            y: 192,
+            radius: 28,
+            chargeTime: 0.45,
+            accent: "#ffd166",
+            motion: { axis: "x", range: 44, speed: 0.9, phase: 0 },
+            conduit: [
+              { x: 800, y: 146 },
+              { x: 1340, y: 146 },
+              { x: 1340, y: 188 }
+            ]
+          },
+          {
+            id: "c-target-3",
+            order: 3,
+            label: "SEQ 3",
+            x: 1340,
+            y: 214,
+            radius: 26,
+            chargeTime: 0.45,
+            accent: "#c77dff",
+            conduit: [
+              { x: 1340, y: 240 },
+              { x: 1340, y: 396 },
+              { x: 1212, y: 396 },
+              { x: 1212, y: 728 }
+            ]
+          }
+        ],
+        exit: { x: 1426, y: 614, w: 84, h: 130 }
+      },
+      players: [
+        { ...PLAYER_TEMPLATES.p1, startX: 116, startY: 744, facing: 1 },
+        { ...PLAYER_TEMPLATES.p2, startX: 1244, startY: 744, facing: -1 }
+      ]
     }
   ];
 

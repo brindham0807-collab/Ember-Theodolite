@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ember Theodolite — Level 4 · Phase 15: Dangerous Charcoal Draft</title>
+  <title>Ember Theodolite — Level 5 · Phase 16: Combined Puzzle</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -21,7 +21,7 @@
       <header class="hud-top">
         <div class="hud-left">
           <div class="title-badge">
-            <div class="title-kicker" id="levelSubtitle">LEVEL 4 · PHASE 15</div>
+            <div class="title-kicker" id="levelSubtitle">LEVEL 5 · PHASE 16</div>
             <h1>Ember Theodolite</h1>
           </div>
 
@@ -30,7 +30,8 @@
             <button type="button" class="lvl-btn" data-level="1" title="Level 1: Blacksmith Workshop (1)">L1</button>
             <button type="button" class="lvl-btn" data-level="2" title="Level 2: Grand Foundry Hall (2)">L2</button>
             <button type="button" class="lvl-btn" data-level="3" title="Level 3: Underground Forge (3)">L3</button>
-            <button type="button" class="lvl-btn active" data-level="4" title="Level 4: Dark Mechanical Chamber (4)">L4</button>
+            <button type="button" class="lvl-btn" data-level="4" title="Level 4: Dark Mechanical Chamber (4)">L4</button>
+            <button type="button" class="lvl-btn active" data-level="5" title="Level 5: Clockwork Reactor (5)">L5</button>
           </div>
         </div>
 
@@ -125,22 +126,22 @@
           <li>
             <span class="check-dot" aria-hidden="true">1</span>
             <div>
-              <strong>Three Laser Sources</strong>
-              <small>Press <code>Tab</code> (or click any turret) to cycle <strong>T1</strong> (teal center), <strong>S1</strong> (amber west), &amp; <strong>S2</strong> (violet east)!</small>
+              <strong>Combined Sequence (1 &rarr; 2 &rarr; 3)</strong>
+              <small>Rotate <strong>M1</strong> to <code>45°</code> (<strong>S1</strong> &rarr; <strong>SEQ 1</strong>), aim <strong>T1</strong> up at moving <strong>SEQ 2</strong>, then rotate <strong>M2</strong> to <code>135°</code> (<strong>S2</strong> &rarr; <strong>SEQ 3</strong>)!</small>
             </div>
           </li>
           <li>
             <span class="check-dot" aria-hidden="true">2</span>
             <div>
-              <strong>Four Mirrors &amp; Multiple Paths</strong>
-              <small>Rotate <strong>M1</strong> to <code>45°</code> (routes <strong>S1</strong> &rarr; <strong>AREA I</strong>), <strong>M2</strong> to <code>135°</code> (routes <strong>S2</strong> &rarr; <strong>AREA III</strong>), and use <strong>M3/M4</strong> for alternate bounces!</small>
+              <strong>Gears, Mirrors &amp; Laser Bridges</strong>
+              <small>Every step spins its gear train &amp; powers <strong>BRIDGE W</strong> / <strong>BRIDGE E</strong> over the lava chasms. Wrong order resets the sequence!</small>
             </div>
           </li>
           <li>
             <span class="check-dot" aria-hidden="true">3</span>
             <div>
-              <strong>Avoid Charcoal Drafts &amp; Protect HP</strong>
-              <small>Billowing dark soot clouds deal periodic ember damage! Watch your <strong>P1/P2 HP bars</strong>, dodge flame jets &amp; pistons, and sync all 3 targets (<code>SYNC 3/3</code>)!</small>
+              <strong>Unlock Exit After All Work</strong>
+              <small>The Exit Door only opens when <strong>all 3 targets, all 3 gear trains &amp; both bridges</strong> are active. Dodge traps &amp; escape before <code>00:00</code>!</small>
             </div>
           </li>
         </ul>
@@ -212,7 +213,7 @@
         </div>
         <div class="control-pill divider" aria-hidden="true">&bull;</div>
         <div class="control-pill muted">
-          <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>R</kbd> <kbd>H</kbd>
+          <kbd>1</kbd>&ndash;<kbd>5</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>R</kbd> <kbd>H</kbd>
         </div>
       </footer>
     </div>

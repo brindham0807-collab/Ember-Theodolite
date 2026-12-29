@@ -415,26 +415,55 @@
       ctx.fillRect(0, 0, leftWall - 2, floorY);
       ctx.fillRect(rightWall + 2, 0, width - rightWall, floorY);
 
-      // Industrial grated steel floor
-      this.drawFloor(ctx, width, height, floorY, rand);
-      // Hazard stripe lip along the floor edge
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(leftWall, floorY, rightWall - leftWall, 8);
-      ctx.clip();
-      ctx.fillStyle = "#232732";
-      ctx.fillRect(leftWall, floorY, rightWall - leftWall, 8);
-      ctx.fillStyle = "rgba(217, 164, 65, 0.36)";
-      for (let hx = leftWall; hx < rightWall; hx += 28) {
+      // Industrial grated steel floor (supports solid floorSegments over lava chasms for L5!)
+      if (this.world.floorSegments && this.world.floorSegments.length > 0) {
+        this.world.floorSegments.forEach((seg) => {
+          const cliff = ctx.createLinearGradient(0, seg.y, 0, height);
+          cliff.addColorStop(0, "#242a38");
+          cliff.addColorStop(0.5, "#141822");
+          cliff.addColorStop(1, "#2a120c");
+          ctx.fillStyle = cliff;
+          ctx.fillRect(seg.x, seg.y, seg.w, seg.h);
+
+          // Steel rivets & caution stripe lip on each island
+          ctx.fillStyle = "#485266";
+          ctx.fillRect(seg.x, seg.y, seg.w, 8);
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(seg.x, seg.y, seg.w, 8);
+          ctx.clip();
+          ctx.fillStyle = "rgba(217, 164, 65, 0.42)";
+          for (let hx = seg.x; hx < seg.x + seg.w; hx += 28) {
+            ctx.beginPath();
+            ctx.moveTo(hx, seg.y);
+            ctx.lineTo(hx + 12, seg.y);
+            ctx.lineTo(hx + 6, seg.y + 8);
+            ctx.lineTo(hx - 6, seg.y + 8);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        });
+      } else {
+        this.drawFloor(ctx, width, height, floorY, rand);
+        ctx.save();
         ctx.beginPath();
-        ctx.moveTo(hx, floorY);
-        ctx.lineTo(hx + 12, floorY);
-        ctx.lineTo(hx + 6, floorY + 8);
-        ctx.lineTo(hx - 6, floorY + 8);
-        ctx.closePath();
-        ctx.fill();
+        ctx.rect(leftWall, floorY, rightWall - leftWall, 8);
+        ctx.clip();
+        ctx.fillStyle = "#232732";
+        ctx.fillRect(leftWall, floorY, rightWall - leftWall, 8);
+        ctx.fillStyle = "rgba(217, 164, 65, 0.36)";
+        for (let hx = leftWall; hx < rightWall; hx += 28) {
+          ctx.beginPath();
+          ctx.moveTo(hx, floorY);
+          ctx.lineTo(hx + 12, floorY);
+          ctx.lineTo(hx + 6, floorY + 8);
+          ctx.lineTo(hx - 6, floorY + 8);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
       }
-      ctx.restore();
     }
 
     drawMechanicalFlywheels(ctx) {

@@ -97,7 +97,7 @@
       }
     }
 
-    update(dt, theodoliteOrHitSet, players) {
+    update(dt, theodoliteOrHitSet, players, externalReady) {
       this.time += dt;
       if (this.errorFlash > 0) {
         this.errorFlash = Math.max(0, this.errorFlash - dt);
@@ -204,8 +204,9 @@
         this.doorOpen = Math.max(0, this.doorOpen - dt * 1.4);
       }
 
-      // Unlock exit once ALL targets are active
-      if (!this.solved && this.getActiveCount() === this.targets.length && this.targets.length > 0) {
+      // Unlock exit once ALL targets (and any required bridges/gears) are active!
+      const mechanismsOk = typeof externalReady === "function" ? Boolean(externalReady()) : true;
+      if (!this.solved && this.getActiveCount() === this.targets.length && this.targets.length > 0 && mechanismsOk) {
         this.solved = true;
         this.spawnBurst(
           this.exit.x + this.exit.w / 2,
