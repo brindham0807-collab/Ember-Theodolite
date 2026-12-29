@@ -251,7 +251,7 @@
 
     if (levelSubtitleEl) {
       levelSubtitleEl.textContent =
-        activeLevel.id === 5 ? "LEVEL 5 · PHASE 17 · FINAL" : activeLevel.subtitle;
+        activeLevel.id === 5 ? "LEVEL 5 · PHASE 18 · FINAL" : activeLevel.subtitle;
     }
     if (guideTitleEl) {
       if (activeLevel.id === 1) {
@@ -587,6 +587,8 @@
       if (dragState.kind === "move") {
         dragState.mirror.x = pt.x + dragState.offsetX;
         dragState.mirror.y = pt.y + dragState.offsetY;
+        dragState.mirror.startX = dragState.mirror.x;
+        dragState.mirror.startY = dragState.mirror.y;
         dragState.mirror.clampToWorld(activeLevel.world);
       } else if (dragState.kind === "rotate") {
         dragState.mirror.aimAngleToward(pt.x, pt.y);
@@ -762,6 +764,17 @@
     for (let l = 0; l < allLasers.length; l += 1) {
       for (let i = 0; i < allLasers[l].reflections.length; i += 1) {
         reflectingIds.add(allLasers[l].reflections[i].mirrorId);
+      }
+    }
+
+    // Update gear-coupled moving relay mirrors (skip whichever mirror the user is dragging!)
+    if (!state.timeUp && !state.defeated) {
+      for (let i = 0; i < mirrors.length; i += 1) {
+        const m = mirrors[i];
+        const isDraggingThis = dragState && dragState.mirror === m && dragState.kind === "move";
+        if (!isDraggingThis) {
+          m.update(dt, background.time, reflectingIds.has(m.id));
+        }
       }
     }
 

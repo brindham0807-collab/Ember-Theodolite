@@ -932,9 +932,9 @@
       id: 5,
       shortName: "L5",
       title: "Final Blacksmith Chamber",
-      subtitle: "LEVEL 5 · PHASE 17 · FINAL",
+      subtitle: "LEVEL 5 · PHASE 18 · FINAL",
       theme: "finalChamber",
-      timeLimit: 120,
+      timeLimit: 135,
       requireAllMechanisms: true,
       world: {
         width: 1800,
@@ -967,10 +967,12 @@
           { x: 1540, y: 162, radius: 175 }
         ]
       },
-      // Cyclic floor fire traps across all islands
+      // Cyclic floor fire traps across all islands (5 alternating vents — Phase 18!)
       fireTraps: [
         { id: "f-fire-w", x: 210, y: 856, w: 62, height: 120, idleTime: 1.5, warnTime: 0.65, activeTime: 1.15, phaseOffset: 0 },
-        { id: "f-fire-c", x: 869, y: 824, w: 62, height: 116, idleTime: 1.6, warnTime: 0.65, activeTime: 1.1, phaseOffset: 0.9 },
+        { id: "f-fire-c1", x: 768, y: 824, w: 48, height: 108, idleTime: 1.6, warnTime: 0.65, activeTime: 1.1, phaseOffset: 0.2 },
+        { id: "f-fire-c", x: 874, y: 824, w: 52, height: 116, idleTime: 1.55, warnTime: 0.65, activeTime: 1.1, phaseOffset: 1.2 },
+        { id: "f-fire-c2", x: 984, y: 824, w: 48, height: 108, idleTime: 1.6, warnTime: 0.65, activeTime: 1.1, phaseOffset: 2.1 },
         { id: "f-fire-e", x: 1412, y: 856, w: 62, height: 120, idleTime: 1.5, warnTime: 0.65, activeTime: 1.15, phaseOffset: 1.7 }
       ],
       // Moving mechanical hazard pistons & center sliding ram
@@ -1003,9 +1005,10 @@
           motion: { axis: "y", range: 72, speed: 1.45, phase: Math.PI }
         }
       ],
-      // Twin billowing charcoal smoke drafts sweeping across the upper sections
+      // Three billowing charcoal smoke drafts sweeping across the upper sections (Phase 18!)
       charcoalDrafts: [
         { id: "f-draft-w", x: 610, y: 468, w: 150, h: 90, damagePerTick: 10, tickInterval: 0.45, motion: { axis: "x", range: 165, speed: 0.78, phase: 0 } },
+        { id: "f-draft-core", x: 900, y: 368, w: 146, h: 86, damagePerTick: 10, tickInterval: 0.45, motion: { axis: "x", range: 195, speed: 0.84, phase: 0.9 } },
         { id: "f-draft-e", x: 1190, y: 468, w: 150, h: 90, damagePerTick: 10, tickInterval: 0.45, motion: { axis: "x", range: 165, speed: 0.78, phase: Math.PI } }
       ],
       platforms: [
@@ -1110,8 +1113,9 @@
       mirrors: [
         { id: "f-mirror-1", label: "M1", x: 280, y: 600, angleDeg: 58, length: 92 },
         { id: "f-mirror-2", label: "M2", x: 1520, y: 600, angleDeg: 122, length: 92 },
-        { id: "f-mirror-3", label: "M3", x: 610, y: 500, angleDeg: 135, length: 82 },
-        { id: "f-mirror-4", label: "M4", x: 1190, y: 500, angleDeg: 45, length: 82 }
+        // Gear-coupled moving relay mirrors (Phase 18)!
+        { id: "f-mirror-3", label: "M3", x: 610, y: 500, angleDeg: 135, length: 82, gearRing: true, motion: { axis: "y", range: 22, speed: 0.95, phase: 0 } },
+        { id: "f-mirror-4", label: "M4", x: 1190, y: 500, angleDeg: 56, length: 84, gearRing: true, motion: { axis: "y", range: 20, speed: 0.9, phase: Math.PI } }
       ],
       laserBridges: [
         {
@@ -1170,14 +1174,24 @@
         {
           id: "f-east-train",
           linkedTargetId: "f-target-3",
-          gateIds: ["f-exit-gate"],
           accent: "#c77dff",
           speed: 2.2,
-          winchAnchor: { x: 1580, y: 648 },
           gears: [
             { x: 1520, y: 314, radius: 30, teeth: 14, color: "#c77dff", spokes: 5 },
             { x: 1472, y: 346, radius: 24, teeth: 12, color: "#9da9be", spokes: 4 },
             { x: 1422, y: 376, radius: 28, teeth: 12, color: "#d9a441", spokes: 5 }
+          ]
+        },
+        {
+          id: "f-seal-train",
+          linkedTargetId: "f-target-4",
+          gateIds: ["f-exit-gate"],
+          accent: "#7ef9ee",
+          speed: 2.5,
+          winchAnchor: { x: 1580, y: 648 },
+          gears: [
+            { x: 1190, y: 206, radius: 24, teeth: 12, color: "#7ef9ee", spokes: 4 },
+            { x: 1236, y: 206, radius: 22, teeth: 10, color: "#d9a441", spokes: 4 }
           ]
         }
       ],
@@ -1236,6 +1250,28 @@
               { x: 1520, y: 424 },
               { x: 1340, y: 424 },
               { x: 1340, y: 838 }
+            ],
+            extraConduit: [
+              { x: 1520, y: 208 },
+              { x: 1520, y: 180 },
+              { x: 1190, y: 180 },
+              { x: 1190, y: 262 }
+            ]
+          },
+          {
+            id: "f-target-4",
+            order: 4,
+            label: "SEAL 4",
+            x: 1190,
+            y: 290,
+            radius: 28,
+            chargeTime: 0.45,
+            accent: "#7ef9ee",
+            conduit: [
+              { x: 1190, y: 318 },
+              { x: 1190, y: 424 },
+              { x: 1580, y: 424 },
+              { x: 1580, y: 654 }
             ]
           }
         ],

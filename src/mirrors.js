@@ -21,6 +21,8 @@
     constructor(spec) {
       this.id = spec.id;
       this.label = spec.label || "M1";
+      this.homeX = spec.x;
+      this.homeY = spec.y;
       this.startX = spec.x;
       this.startY = spec.y;
       this.startAngleDeg = normalizeDeg(spec.angleDeg);
@@ -28,6 +30,9 @@
       this.halfLen = this.length / 2;
       this.knobDist = this.halfLen + 18;
       this.accent = spec.accent || "#f2c96b";
+      this.gearRing = Boolean(spec.gearRing);
+      this.motion = spec.motion || null;
+      this.ringAngle = 0;
 
       this.reset();
       this.hovered = false;
@@ -35,9 +40,26 @@
     }
 
     reset() {
-      this.x = this.startX;
-      this.y = this.startY;
+      this.startX = this.homeX;
+      this.startY = this.homeY;
+      this.x = this.homeX;
+      this.y = this.homeY;
       this.angleDeg = this.startAngleDeg;
+      this.ringAngle = 0;
+    }
+
+    update(dt, time, isReflecting) {
+      if (this.gearRing) {
+        this.ringAngle += dt * (isReflecting ? 2.4 : 0.75);
+      }
+      if (this.motion) {
+        const offset = Math.sin(time * this.motion.speed + (this.motion.phase || 0)) * this.motion.range;
+        if (this.motion.axis === "y") {
+          this.y = this.startY + offset;
+        } else if (this.motion.axis === "x") {
+          this.x = this.startX + offset;
+        }
+      }
     }
 
     getCanvasRad() {
@@ -139,6 +161,48 @@
       const highlighted = this.selected || this.hovered;
 
       ctx.save();
+
+      // Subtle vertical/horizontal rail & rotating toothed gear bezel for gear-coupled mirrors (Phase 18)
+      if (this.motion) {
+        ctx.strokeStyle = "rgba(24, 28, 38, 0.72)";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        if (this.motion.axis === "y") {
+          ctx.moveTo(this.startX, this.startY - this.motion.range - 16);
+          ctx.lineTo(this.startX, this.startY + this.motion.range + 16);
+        } else {
+          ctx.moveTo(this.startX - this.motion.range - 16, this.startY);
+          ctx.lineTo(this.startX + this.motion.range + 16, this.startY);
+        }
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(217, 164, 65, 0.35)";
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      if (this.gearRing) {
+        const r = this.halfLen + 6;
+        const teeth = 16;
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.ringAngle);
+        ctx.strokeStyle = isReflecting ? "rgba(126, 249, 238, 0.55)" : "rgba(217, 164, 65, 0.42)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = isReflecting ? "#7ef9ee" : "#b88935";
+        for (let i = 0; i < teeth; i += 1) {
+          const a = (i * Math.PI * 2) / teeth;
+          ctx.save();
+          ctx.rotate(a);
+          ctx.fillRect(r + 1, -2.5, 5, 5);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
 
       // Subtle glowing halo behind selected/hovered or active reflecting mirror
       if (highlighted || isReflecting) {
