@@ -243,7 +243,7 @@
       // --- Right side: Shelves, drafting workbench, blueprints, ingots & barrel ---
       this.drawWallShelves(ctx, 845, 210, 250);
       this.drawWorkbench(ctx, 822, floorY - 4, 290);
-      this.drawQuenchBarrel(ctx, 1148, floorY - 4);
+      this.drawQuenchBarrel(ctx, 766, floorY - 4);
 
       // --- Workshop floor (flagstone + heavy timber strip) ---
       this.drawFloor(ctx, width, height, floorY, rand);
@@ -957,7 +957,7 @@
       ctx.strokeStyle = `rgba(170, 232, 245, ${shimmer})`;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.ellipse(1148, this.world.floorY - 80, 16 + Math.sin(this.time * 2.2) * 3, 2.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(766, this.world.floorY - 80, 16 + Math.sin(this.time * 2.2) * 3, 2.5, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
 

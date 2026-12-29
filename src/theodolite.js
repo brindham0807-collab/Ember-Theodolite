@@ -85,6 +85,24 @@
     return { t: tmin, nx: hitNormalX, ny: hitNormalY };
   }
 
+  // Ray-vs-circle intersection (for hitting the circular Laser Target)
+  function intersectRayCircle(ox, oy, dx, dy, cx, cy, r) {
+    const fx = ox - cx;
+    const fy = oy - cy;
+    const b = 2 * (fx * dx + fy * dy);
+    const c = fx * fx + fy * fy - r * r;
+    const disc = b * b - 4 * c;
+    if (disc < 0) return null;
+    const sqrtD = Math.sqrt(disc);
+    let t = (-b - sqrtD) / 2;
+    if (t < 0) t = (-b + sqrtD) / 2;
+    if (t < 0) return null;
+    const hx = ox + dx * t;
+    const hy = oy + dy * t;
+    const len = Math.hypot(hx - cx, hy - cy) || 1;
+    return { t, nx: (hx - cx) / len, ny: (hy - cy) / len };
+  }
+
   class Theodolite {
     constructor(spec) {
       this.spec = spec;
@@ -111,7 +129,8 @@
         nx: 1,
         ny: 0,
         distance: 0,
-        target: "NONE"
+        target: "NONE",
+        hitTarget: false
       };
     }
 
@@ -155,7 +174,7 @@
       return "SE";
     }
 
-    update(dt, input, world, platforms, players) {
+    update(dt, input, world, platforms, players, puzzleTarget) {
       this.time += dt;
 
       // Toggle laser ON / OFF
@@ -189,10 +208,10 @@
       }
 
       // Compute raycast from the telescope objective lens
-      this.castRay(world, platforms);
+      this.castRay(world, platforms, puzzleTarget);
     }
 
-    castRay(world, platforms) {
+    castRay(world, platforms, puzzleTarget) {
       const { dx, dy } = this.getDirection();
       const ox = this.pivotX + dx * this.lensOffset;
       const oy = this.pivotY + dy * this.lensOffset;
@@ -201,6 +220,7 @@
       let bestNx = -dx;
       let bestNy = -dy;
       let bestTarget = "RANGE";
+      let hitTarget = false;
 
       // Room walls, ceiling & floor
       if (dx < -1e-8) {
@@ -252,6 +272,26 @@
         }
       }
 
+      // Laser Target prism receptor check
+      if (puzzleTarget) {
+        const hit = intersectRayCircle(
+          ox,
+          oy,
+          dx,
+          dy,
+          puzzleTarget.x,
+          puzzleTarget.y,
+          puzzleTarget.radius
+        );
+        if (hit && hit.t >= 0 && hit.t < bestT) {
+          bestT = hit.t;
+          bestNx = hit.nx;
+          bestNy = hit.ny;
+          bestTarget = "PRISM TARGET";
+          hitTarget = true;
+        }
+      }
+
       this.ray = {
         ox,
         oy,
@@ -262,7 +302,8 @@
         nx: bestNx,
         ny: bestNy,
         distance: bestT,
-        target: bestTarget
+        target: bestTarget,
+        hitTarget
       };
     }
 

@@ -10,7 +10,7 @@
 (function () {
   "use strict";
 
-  function drawSetupOverlay(ctx, world, platforms, players, theodolite) {
+  function drawSetupOverlay(ctx, world, platforms, players, theodolite, puzzle) {
     const { width, height, floorY, leftWall, rightWall, gridSize } = world;
 
     ctx.save();
@@ -187,6 +187,39 @@
           "center"
         );
       }
+    }
+
+    // Laser Target & Exit Door debug bounds
+    if (puzzle) {
+      const tgt = puzzle.target;
+      ctx.strokeStyle = puzzle.solved ? "#4ecdc4" : "#ffd166";
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.arc(tgt.x, tgt.y, tgt.radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const ex = puzzle.exit;
+      ctx.strokeStyle = puzzle.solved ? "#4ecdc4" : "#ff8a3d";
+      ctx.strokeRect(ex.x, ex.y, ex.w, ex.h);
+      ctx.setLineDash([]);
+
+      drawTag(
+        ctx,
+        tgt.x,
+        tgt.y + tgt.radius + 10,
+        `TARGET r=${tgt.radius} (${tgt.x},${tgt.y})`,
+        puzzle.solved ? "#4ecdc4" : "#ffd166",
+        "center"
+      );
+      drawTag(
+        ctx,
+        ex.x + ex.w / 2,
+        ex.y - 62,
+        `EXIT · ${puzzle.solved ? "OPEN" : "LOCKED"}`,
+        puzzle.solved ? "#4ecdc4" : "#ff8a3d",
+        "center"
+      );
     }
 
     ctx.restore();

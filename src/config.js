@@ -1,10 +1,10 @@
 /**
- * Ember Theodolite — Level 1 · Phase 3: Theodolite Mechanism
+ * Ember Theodolite — Level 1 · Phase 4: First Puzzle
  * Central configuration file.
  *
  * BEGINNER TIP:
- * Adjust movement feel, platform coordinates, or theodolite aiming defaults here
- * to see how each number changes the game immediately.
+ * Tweak target position, charge time, exit door placement, or theodolite aim
+ * settings here to customize your first laser puzzle.
  */
 (function () {
   "use strict";
@@ -133,6 +133,29 @@
         fine: ["ShiftLeft", "ShiftRight"],
         toggleLaser: ["KeyF"]
       }
+    },
+
+    // First Puzzle: wall-mounted Laser Target & Exit Door
+    puzzle: {
+      target: {
+        x: 1168,
+        y: 240,
+        radius: 26,         // Forgiving hit radius for beginner aiming
+        chargeTime: 0.55    // Seconds of continuous laser hit to unlock the exit
+      },
+      exit: {
+        x: 1138,
+        y: 464,
+        w: 76,
+        h: 122              // Bottom sits cleanly on floorY (586)
+      },
+      // Conduit pipe path linking the laser target down to the exit door
+      conduit: [
+        { x: 1168, y: 266 },
+        { x: 1168, y: 382 },
+        { x: 1176, y: 382 },
+        { x: 1176, y: 464 }
+      ]
     },
 
     // Players & their starting positions (feet sit directly on floorY)

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ember Theodolite — Level 1 · Phase 3: Theodolite Mechanism</title>
+  <title>Ember Theodolite — Level 1 · Phase 4: First Puzzle</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -20,7 +20,7 @@
       <!-- Minimal HUD Overlay -->
       <header class="hud-top">
         <div class="title-badge">
-          <div class="title-kicker">LEVEL 1 · BEGINNER · PHASE 3</div>
+          <div class="title-kicker">LEVEL 1 · BEGINNER · PHASE 4</div>
           <h1>Ember Theodolite</h1>
         </div>
 
@@ -52,44 +52,44 @@
             <span class="btn-key">G</span>
             <span>Hitboxes</span>
           </button>
-          <button type="button" id="resetBtn" class="hud-btn" title="Reset players and theodolite aim (R)">
+          <button type="button" id="resetBtn" class="hud-btn" title="Reset puzzle, players &amp; theodolite (R)">
             <span class="btn-key">R</span>
             <span>Reset</span>
           </button>
-          <button type="button" id="toggleGuideBtn" class="hud-btn" title="Toggle Phase 3 guide (H)">
+          <button type="button" id="toggleGuideBtn" class="hud-btn" title="Toggle Phase 4 guide (H)">
             <span class="btn-key">H</span>
             <span>Guide</span>
           </button>
         </nav>
       </header>
 
-      <!-- Collapsible Learn-the-Basics Phase 3 Card -->
-      <aside class="basics-card" id="basicsCard" hidden aria-label="Phase 3 learning guide">
+      <!-- Collapsible Learn-the-Basics Phase 4 Card -->
+      <aside class="basics-card" id="basicsCard" hidden aria-label="Phase 4 learning guide">
         <div class="basics-header">
-          <h2>Phase 3: Theodolite Mechanism</h2>
+          <h2>Phase 4: First Puzzle</h2>
           <button type="button" id="closeGuideBtn" class="close-btn" aria-label="Close guide">&times;</button>
         </div>
-        <p class="basics-subtitle">Sighting instrument &amp; laser features in this phase:</p>
+        <p class="basics-subtitle">How to solve Level 1:</p>
         <ul class="checklist">
           <li>
-            <span class="check-dot" aria-hidden="true">&#10003;</span>
+            <span class="check-dot" aria-hidden="true">1</span>
             <div>
-              <strong>Theodolite Sighting Instrument</strong>
-              <small>Brass tripod mounted on the <strong>Center Bridge</strong> with spirit bubble, 360&deg; protractor ring &amp; pivoting scope (<code>src/theodolite.js</code>).</small>
+              <strong>Aim at the Prism Target</strong>
+              <small>Rotate the theodolite (<code>Q</code>/<code>E</code> or click/drag) until the laser hits the glowing brass <strong>TARGET</strong> on the upper-right wall (~<code>10.3° E</code>).</small>
             </div>
           </li>
           <li>
-            <span class="check-dot" aria-hidden="true">&#10003;</span>
+            <span class="check-dot" aria-hidden="true">2</span>
             <div>
-              <strong>Rotate &amp; Aim the Laser</strong>
-              <small>Rotate with <code>Q</code> / <code>E</code> (hold <code>Shift</code> for fine aim), <strong>click/drag</strong> anywhere on screen, or press <code>F</code> to toggle the beam.</small>
+              <strong>Charge &amp; Unlock the Exit</strong>
+              <small>Hold the beam on target briefly (<code>0.55s</code>) to fill the charge ring, power the conduit pipe &amp; slide open the <strong>Exit Door</strong>.</small>
             </div>
           </li>
           <li>
-            <span class="check-dot" aria-hidden="true">&#10003;</span>
+            <span class="check-dot" aria-hidden="true">3</span>
             <div>
-              <strong>Laser Direction &amp; Raycasting</strong>
-              <small>Animated chevrons, unit vector arrow, swept angle arc, and exact ray hits against walls, ceiling, floor &amp; the Supply Crate.</small>
+              <strong>Step Through the Exit</strong>
+              <small>Walk either <strong>P1 Ember</strong> or <strong>P2 Theodolite</strong> into the glowing open doorway to finish Level 1! (<code>R</code> replays.)</small>
             </div>
           </li>
         </ul>
@@ -107,6 +107,14 @@
         </div>
       </aside>
 
+      <!-- Level 1 Complete Banner -->
+      <section class="win-banner" id="winBanner" hidden aria-live="polite">
+        <div class="win-kicker">PUZZLE SOLVED · EXIT REACHED</div>
+        <h2>Level 1 Complete!</h2>
+        <p><span id="winPlayer">P2 · Theodolite</span> escaped through the unlocked workshop door.</p>
+        <button type="button" id="playAgainBtn" class="win-btn">Play Again <span class="btn-key">R</span></button>
+      </section>
+
       <!-- Subtle bottom control legend -->
       <footer class="hud-bottom" aria-label="Controls">
         <div class="control-pill">
@@ -123,12 +131,12 @@
         <div class="control-pill divider" aria-hidden="true">&bull;</div>
         <div class="control-pill">
           <span class="swatch laser"></span>
-          <strong>Theodolite</strong>
-          <kbd>Q</kbd><kbd>E</kbd> rotate (<kbd>Shift</kbd> fine) &middot; drag aim &middot; <kbd>F</kbd> laser
+          <strong>Aim</strong>
+          <kbd>Q</kbd><kbd>E</kbd> / drag &middot; hit <strong>TARGET</strong> &rarr; exit opens
         </div>
         <div class="control-pill divider" aria-hidden="true">&bull;</div>
         <div class="control-pill muted">
-          <kbd>G</kbd> <kbd>R</kbd> <kbd>H</kbd>
+          <kbd>F</kbd> <kbd>G</kbd> <kbd>R</kbd> <kbd>H</kbd>
         </div>
       </footer>
     </div>
@@ -139,6 +147,7 @@
   <script src="src/input.js"></script>
   <script src="src/background.js"></script>
   <script src="src/platforms.js"></script>
+  <script src="src/puzzle.js"></script>
   <script src="src/theodolite.js"></script>
   <script src="src/players.js"></script>
   <script src="src/overlay.js"></script>

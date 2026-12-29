@@ -1,5 +1,5 @@
 /**
- * Ember Theodolite — Level 1 · Phase 3: Theodolite Mechanism
+ * Ember Theodolite — Level 1 · Phase 4: First Puzzle
  * Main bootstrap & game loop.
  */
 (function () {
@@ -10,6 +10,7 @@
     InputManager,
     BlacksmithBackground,
     drawPlatforms,
+    LaserPuzzle,
     Theodolite,
     createPlayers,
     drawSetupOverlay
@@ -26,6 +27,11 @@
   const basicsCard = document.getElementById("basicsCard");
   const p1StartLabel = document.getElementById("p1StartLabel");
   const p2StartLabel = document.getElementById("p2StartLabel");
+
+  // Level completion banner elements
+  const winBanner = document.getElementById("winBanner");
+  const winPlayerEl = document.getElementById("winPlayer");
+  const playAgainBtn = document.getElementById("playAgainBtn");
 
   // Theodolite live telemetry elements
   const laserDotEl = document.getElementById("laserDot");
@@ -63,6 +69,7 @@
   // Initialize core game systems
   const input = new InputManager();
   const background = new BlacksmithBackground(config);
+  const puzzle = new LaserPuzzle(config.puzzle);
   const theodolite = new Theodolite(config.theodolite);
   const players = createPlayers(config);
   const platforms = config.platforms;
@@ -79,6 +86,9 @@
       toggleLaserBtn.classList.toggle("active", theodolite.laserOn);
     }
     basicsCard.hidden = !state.showGuide;
+    if (winBanner) {
+      winBanner.hidden = !puzzle.completed;
+    }
   }
 
   function updateTheodoliteReadout() {
@@ -98,6 +108,12 @@
     if (hitReadoutEl) {
       hitReadoutEl.textContent = t.laserOn ? `${t.target} · ${t.distance}px` : "OFF";
     }
+    if (winBanner && puzzle.completed && winBanner.hidden) {
+      if (winPlayerEl) {
+        winPlayerEl.textContent = puzzle.completedBy || "Player";
+      }
+      winBanner.hidden = false;
+    }
   }
 
   function toggleGrid() {
@@ -113,6 +129,7 @@
   function resetScene() {
     players.forEach((player) => player.resetToStart());
     theodolite.reset();
+    puzzle.reset();
     syncHudState();
   }
 
@@ -150,6 +167,9 @@
     syncHudState();
   });
   resetBtn.addEventListener("click", resetScene);
+  if (playAgainBtn) {
+    playAgainBtn.addEventListener("click", resetScene);
+  }
   syncHudState();
 
   // Main update / render loop
@@ -170,7 +190,8 @@
     for (let i = 0; i < players.length; i += 1) {
       players[i].update(dt, input, config.world, config.physics, platforms);
     }
-    theodolite.update(dt, input, config.world, platforms, players);
+    theodolite.update(dt, input, config.world, platforms, players, puzzle.target);
+    puzzle.update(dt, theodolite, players);
 
     // Clear & draw scene in clean painter's order
     ctx.clearRect(0, 0, config.world.width, config.world.height);
@@ -179,12 +200,15 @@
     // Draw elevated blacksmith platforms & solid supply crate
     drawPlatforms(ctx, platforms, config.world.floorY);
 
+    // Draw conduit, exit door & laser target
+    puzzle.draw(ctx);
+
     // Draw brass starting-position floor markers
     for (let i = 0; i < players.length; i += 1) {
       players[i].drawSpawnPad(ctx, background.time, state.showGrid);
     }
 
-    // Draw theodolite tripod behind characters, laser beam clearly visible across room
+    // Draw theodolite tripod
     theodolite.drawInstrument(ctx);
 
     // Draw both players with platform-aware shadows
@@ -200,7 +224,7 @@
 
     // Optional Setup & Collision Overlay
     if (state.showGrid) {
-      drawSetupOverlay(ctx, config.world, platforms, players, theodolite);
+      drawSetupOverlay(ctx, config.world, platforms, players, theodolite, puzzle);
     }
 
     updateTheodoliteReadout();

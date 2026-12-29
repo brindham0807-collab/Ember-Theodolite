@@ -346,6 +346,70 @@ body {
   gap: 5px;
 }
 
+/* ---------- Level 1 Complete Banner ---------- */
+.win-banner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 290px;
+  padding: 20px 26px 22px;
+  border-radius: 14px;
+  text-align: center;
+  background: rgba(15, 20, 30, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(78, 205, 196, 0.65);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68), 0 0 38px rgba(78, 205, 196, 0.22);
+  z-index: 6;
+}
+
+.win-banner[hidden] {
+  display: none;
+}
+
+.win-kicker {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--teal);
+  margin-bottom: 4px;
+}
+
+.win-banner h2 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  color: var(--brass-bright);
+}
+
+.win-banner p {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--parchment);
+  opacity: 0.9;
+}
+
+.win-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--brass-bright);
+  background: rgba(217, 164, 65, 0.24);
+  color: #fff6e0;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 120ms ease, background 140ms ease;
+}
+
+.win-btn:hover {
+  background: rgba(217, 164, 65, 0.38);
+  transform: translateY(-1px);
+}
+
 /* ---------- Bottom Control Bar ---------- */
 .hud-bottom {
   position: absolute;
