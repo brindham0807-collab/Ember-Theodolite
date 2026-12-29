@@ -274,7 +274,7 @@
         ctx.globalAlpha = alpha;
         ctx.font = "800 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
         const tw = ctx.measureText(this.errorMessage).width + 26;
-        const cx = this.exit.x > 1300 ? 800 : 640;
+        const cx = this.exit.x > 1550 ? 900 : this.exit.x > 1300 ? 800 : 640;
         const cy = 112;
         ctx.fillStyle = "rgba(44, 14, 12, 0.92)";
         ctx.strokeStyle = "#ff5c40";

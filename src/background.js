@@ -37,6 +37,8 @@
         this.bakeUndergroundForge(bCtx);
       } else if (this.theme === "mechanical") {
         this.bakeMechanicalChamber(bCtx);
+      } else if (this.theme === "finalChamber") {
+        this.bakeFinalChamber(bCtx);
       } else {
         this.bakeStaticRoom(bCtx);
       }
@@ -148,16 +150,21 @@
         this.drawMoonBeam(ctx);
       } else if (this.theme === "mechanical") {
         this.drawMechanicalFlywheels(ctx);
+      } else if (this.theme === "finalChamber") {
+        this.drawFinalAstrolabe(ctx);
       }
 
       // 3. Live forge fire(s), coals, smoke, and embers
       if (this.theme === "foundry") {
         this.drawForgeFireAt(ctx, this.config.background.forgeGlow.x, this.world.floorY - 94, 340, 1.15);
         this.drawForgeFireAt(ctx, this.config.background.eastForgeGlow.x, this.world.floorY - 94, 310, 1.05);
+      } else if (this.theme === "finalChamber") {
+        this.drawForgeFireAt(ctx, this.config.background.forgeGlow.x, this.world.floorY - 102, 340, 1.2);
+        this.drawForgeFireAt(ctx, this.config.background.eastForgeGlow.x, this.world.floorY - 102, 340, 1.2);
       } else if (this.theme === "workshop") {
         this.drawForgeFire(ctx);
       }
-      if (this.theme !== "underground" && this.theme !== "mechanical") {
+      if (this.theme !== "underground" && this.theme !== "mechanical" && this.theme !== "finalChamber") {
         this.drawSmoke(ctx);
       }
       this.drawEmbers(ctx);
@@ -386,9 +393,9 @@
 
       // Subtle stenciled zone headers defining the 3 Puzzle Areas!
       const areas = [
-        { x: 280, label: "AREA I · PISTON BAY" },
-        { x: 800, label: "AREA II · CLOCKWORK CORE" },
-        { x: 1320, label: "AREA III · FURNACE VAULT" }
+        { x: 280, label: "AREA I Â· PISTON BAY" },
+        { x: 800, label: "AREA II Â· CLOCKWORK CORE" },
+        { x: 1320, label: "AREA III Â· FURNACE VAULT" }
       ];
       ctx.font = "800 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
       ctx.textAlign = "center";
@@ -500,6 +507,164 @@
         }
         ctx.restore();
       });
+      ctx.restore();
+    }
+
+
+    bakeFinalChamber(ctx) {
+      const { width, height, floorY, leftWall, rightWall, ceilingY, floorSegments } = this.world;
+      const rand = seededRandom(5172);
+      const midX = width / 2;
+
+      // Grand gilded obsidian blacksmith cathedral backdrop
+      const bg = ctx.createLinearGradient(0, 0, 0, height);
+      bg.addColorStop(0, "#0b0d15");
+      bg.addColorStop(0.45, "#191c29");
+      bg.addColorStop(0.78, "#26171a");
+      bg.addColorStop(1, "#3b130a");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, width, height);
+
+      // Large dressed stone blocks with subtle warm brass mortar glints
+      const rowH = 44;
+      for (let row = 0; row < Math.ceil(floorY / rowH); row += 1) {
+        const y = row * rowH;
+        const offset = (row % 2) * 48;
+        for (let x = -offset; x < width + 96; x += 96) {
+          const t = rand();
+          ctx.fillStyle = `rgb(${24 + Math.floor(t * 16)}, ${26 + Math.floor(t * 14)}, ${36 + Math.floor(t * 18)})`;
+          ctx.fillRect(x + 2, y + 2, 92, rowH - 4);
+          ctx.fillStyle = "rgba(255, 224, 175, 0.032)";
+          ctx.fillRect(x + 3, y + 3, 90, 3);
+        }
+      }
+
+      // Grand central golden rose-window behind the Theodolite Throne
+      const roseY = 440;
+      const roseGlow = ctx.createRadialGradient(midX, roseY, 24, midX, roseY, 280);
+      roseGlow.addColorStop(0, "rgba(255, 214, 112, 0.22)");
+      roseGlow.addColorStop(0.45, "rgba(78, 205, 196, 0.08)");
+      roseGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = roseGlow;
+      ctx.beginPath();
+      ctx.arc(midX, roseY, 280, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(217, 164, 65, 0.34)";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(midX, roseY, 178, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(midX, roseY, 132, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 12; i += 1) {
+        const a = (i * Math.PI * 2) / 12;
+        ctx.beginPath();
+        ctx.moveTo(midX + Math.cos(a) * 48, roseY + Math.sin(a) * 48);
+        ctx.lineTo(midX + Math.cos(a) * 178, roseY + Math.sin(a) * 178);
+        ctx.stroke();
+      }
+
+      // Flanking tall gothic moonlit windows
+      this.drawWindow(ctx, 512, 136, 132, 190);
+      this.drawWindow(ctx, width - 644, 136, 132, 190);
+
+      // Twin colossal Master Forges framing West & East walls
+      this.drawBlastFurnace(ctx, 112, 232, floorY);
+      this.drawBlastFurnace(ctx, width - 344, 232, floorY);
+
+      // Heavy iron & gilded-brass cathedral columns dividing the 4 sections
+      [460, 760, 1040, 1340].forEach((px) => {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
+        ctx.fillRect(px - 8, ceilingY, 40, floorY - ceilingY);
+        ctx.fillStyle = "#222633";
+        ctx.fillRect(px - 4, ceilingY, 24, floorY - ceilingY);
+        ctx.fillStyle = "rgba(217, 164, 65, 0.25)";
+        ctx.fillRect(px - 4, ceilingY, 3, floorY - ceilingY);
+      });
+
+      // Stenciled section headers across the Final Chamber
+      ctx.font = "800 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+      ctx.textAlign = "center";
+      [
+        { x: 230, label: "SECTION I · EMBER FORGE" },
+        { x: 610, label: "SECTION II · MIRROR CHASM" },
+        { x: 900, label: "SECTION III · CLOCKWORK CORE" },
+        { x: 1520, label: "SECTION IV · GRAND EXIT" }
+      ].forEach((s) => {
+        ctx.fillStyle = "rgba(242, 201, 107, 0.28)";
+        ctx.fillText(s.label, s.x, ceilingY + 34);
+      });
+
+      // Vaulted iron ceiling & walls
+      ctx.fillStyle = "#0e1017";
+      ctx.fillRect(0, 0, width, ceilingY);
+      ctx.fillStyle = "#b88935";
+      ctx.fillRect(0, ceilingY - 5, width, 5);
+      ctx.fillStyle = "#18151d";
+      ctx.fillRect(0, 0, leftWall - 2, floorY);
+      ctx.fillRect(rightWall + 2, 0, width - rightWall, floorY);
+
+      // Massive basalt-and-brass rock islands hovering above the lava chasms
+      (floorSegments || []).forEach((seg) => {
+        const cliff = ctx.createLinearGradient(0, seg.y, 0, height);
+        cliff.addColorStop(0, "#35313b");
+        cliff.addColorStop(0.28, "#221c22");
+        cliff.addColorStop(0.75, "#191114");
+        cliff.addColorStop(1, "#33120b");
+        ctx.fillStyle = cliff;
+        ctx.fillRect(seg.x, seg.y, seg.w, seg.h);
+
+        // Stone seam courses
+        ctx.strokeStyle = "rgba(8, 8, 12, 0.5)";
+        ctx.lineWidth = 2;
+        for (let ry = seg.y + 30; ry < height; ry += 34) {
+          ctx.beginPath();
+          ctx.moveTo(seg.x, ry);
+          ctx.lineTo(seg.x + seg.w, ry);
+          ctx.stroke();
+        }
+
+        // Gilded brass & caution top walking surface
+        ctx.fillStyle = "#4d4544";
+        ctx.fillRect(seg.x, seg.y, seg.w, 9);
+        ctx.fillStyle = "rgba(242, 201, 107, 0.42)";
+        ctx.fillRect(seg.x, seg.y, seg.w, 2.5);
+      });
+    }
+
+    drawFinalAstrolabe(ctx) {
+      const midX = this.world.width / 2;
+      const midY = 440;
+      ctx.save();
+      ctx.translate(midX, midY);
+
+      // Outer counter-rotating bronze astrolabe ring
+      ctx.save();
+      ctx.rotate(this.time * 0.14);
+      ctx.strokeStyle = "rgba(217, 164, 65, 0.16)";
+      ctx.lineWidth = 8;
+      ctx.setLineDash([28, 16]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 224, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Inner rotating cyan-brass sighting ring
+      ctx.save();
+      ctx.rotate(-this.time * 0.22);
+      ctx.strokeStyle = "rgba(78, 205, 196, 0.14)";
+      ctx.lineWidth = 4;
+      ctx.setLineDash([16, 12]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 152, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
       ctx.restore();
     }
 
@@ -702,6 +867,164 @@
         ctx.closePath();
         ctx.fill();
       });
+      ctx.restore();
+    }
+
+
+    bakeFinalChamber(ctx) {
+      const { width, height, floorY, leftWall, rightWall, ceilingY, floorSegments } = this.world;
+      const rand = seededRandom(5172);
+      const midX = width / 2;
+
+      // Grand gilded obsidian blacksmith cathedral backdrop
+      const bg = ctx.createLinearGradient(0, 0, 0, height);
+      bg.addColorStop(0, "#0b0d15");
+      bg.addColorStop(0.45, "#191c29");
+      bg.addColorStop(0.78, "#26171a");
+      bg.addColorStop(1, "#3b130a");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, width, height);
+
+      // Large dressed stone blocks with subtle warm brass mortar glints
+      const rowH = 44;
+      for (let row = 0; row < Math.ceil(floorY / rowH); row += 1) {
+        const y = row * rowH;
+        const offset = (row % 2) * 48;
+        for (let x = -offset; x < width + 96; x += 96) {
+          const t = rand();
+          ctx.fillStyle = `rgb(${24 + Math.floor(t * 16)}, ${26 + Math.floor(t * 14)}, ${36 + Math.floor(t * 18)})`;
+          ctx.fillRect(x + 2, y + 2, 92, rowH - 4);
+          ctx.fillStyle = "rgba(255, 224, 175, 0.032)";
+          ctx.fillRect(x + 3, y + 3, 90, 3);
+        }
+      }
+
+      // Grand central golden rose-window behind the Theodolite Throne
+      const roseY = 440;
+      const roseGlow = ctx.createRadialGradient(midX, roseY, 24, midX, roseY, 280);
+      roseGlow.addColorStop(0, "rgba(255, 214, 112, 0.22)");
+      roseGlow.addColorStop(0.45, "rgba(78, 205, 196, 0.08)");
+      roseGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = roseGlow;
+      ctx.beginPath();
+      ctx.arc(midX, roseY, 280, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(217, 164, 65, 0.34)";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(midX, roseY, 178, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(midX, roseY, 132, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 12; i += 1) {
+        const a = (i * Math.PI * 2) / 12;
+        ctx.beginPath();
+        ctx.moveTo(midX + Math.cos(a) * 48, roseY + Math.sin(a) * 48);
+        ctx.lineTo(midX + Math.cos(a) * 178, roseY + Math.sin(a) * 178);
+        ctx.stroke();
+      }
+
+      // Flanking tall gothic moonlit windows
+      this.drawWindow(ctx, 512, 136, 132, 190);
+      this.drawWindow(ctx, width - 644, 136, 132, 190);
+
+      // Twin colossal Master Forges framing West & East walls
+      this.drawBlastFurnace(ctx, 112, 232, floorY);
+      this.drawBlastFurnace(ctx, width - 344, 232, floorY);
+
+      // Heavy iron & gilded-brass cathedral columns dividing the 4 sections
+      [460, 760, 1040, 1340].forEach((px) => {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
+        ctx.fillRect(px - 8, ceilingY, 40, floorY - ceilingY);
+        ctx.fillStyle = "#222633";
+        ctx.fillRect(px - 4, ceilingY, 24, floorY - ceilingY);
+        ctx.fillStyle = "rgba(217, 164, 65, 0.25)";
+        ctx.fillRect(px - 4, ceilingY, 3, floorY - ceilingY);
+      });
+
+      // Stenciled section headers across the Final Chamber
+      ctx.font = "800 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+      ctx.textAlign = "center";
+      [
+        { x: 230, label: "SECTION I · EMBER FORGE" },
+        { x: 610, label: "SECTION II · MIRROR CHASM" },
+        { x: 900, label: "SECTION III · CLOCKWORK CORE" },
+        { x: 1520, label: "SECTION IV · GRAND EXIT" }
+      ].forEach((s) => {
+        ctx.fillStyle = "rgba(242, 201, 107, 0.28)";
+        ctx.fillText(s.label, s.x, ceilingY + 34);
+      });
+
+      // Vaulted iron ceiling & walls
+      ctx.fillStyle = "#0e1017";
+      ctx.fillRect(0, 0, width, ceilingY);
+      ctx.fillStyle = "#b88935";
+      ctx.fillRect(0, ceilingY - 5, width, 5);
+      ctx.fillStyle = "#18151d";
+      ctx.fillRect(0, 0, leftWall - 2, floorY);
+      ctx.fillRect(rightWall + 2, 0, width - rightWall, floorY);
+
+      // Massive basalt-and-brass rock islands hovering above the lava chasms
+      (floorSegments || []).forEach((seg) => {
+        const cliff = ctx.createLinearGradient(0, seg.y, 0, height);
+        cliff.addColorStop(0, "#35313b");
+        cliff.addColorStop(0.28, "#221c22");
+        cliff.addColorStop(0.75, "#191114");
+        cliff.addColorStop(1, "#33120b");
+        ctx.fillStyle = cliff;
+        ctx.fillRect(seg.x, seg.y, seg.w, seg.h);
+
+        // Stone seam courses
+        ctx.strokeStyle = "rgba(8, 8, 12, 0.5)";
+        ctx.lineWidth = 2;
+        for (let ry = seg.y + 30; ry < height; ry += 34) {
+          ctx.beginPath();
+          ctx.moveTo(seg.x, ry);
+          ctx.lineTo(seg.x + seg.w, ry);
+          ctx.stroke();
+        }
+
+        // Gilded brass & caution top walking surface
+        ctx.fillStyle = "#4d4544";
+        ctx.fillRect(seg.x, seg.y, seg.w, 9);
+        ctx.fillStyle = "rgba(242, 201, 107, 0.42)";
+        ctx.fillRect(seg.x, seg.y, seg.w, 2.5);
+      });
+    }
+
+    drawFinalAstrolabe(ctx) {
+      const midX = this.world.width / 2;
+      const midY = 440;
+      ctx.save();
+      ctx.translate(midX, midY);
+
+      // Outer counter-rotating bronze astrolabe ring
+      ctx.save();
+      ctx.rotate(this.time * 0.14);
+      ctx.strokeStyle = "rgba(217, 164, 65, 0.16)";
+      ctx.lineWidth = 8;
+      ctx.setLineDash([28, 16]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 224, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Inner rotating cyan-brass sighting ring
+      ctx.save();
+      ctx.rotate(-this.time * 0.22);
+      ctx.strokeStyle = "rgba(78, 205, 196, 0.14)";
+      ctx.lineWidth = 4;
+      ctx.setLineDash([16, 12]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 152, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
       ctx.restore();
     }
 
@@ -1438,6 +1761,320 @@
       ctx.lineTo(480, this.world.floorY + 20);
       ctx.closePath();
       ctx.fill();
+      ctx.restore();
+    }
+
+    bakeFinalChamber(ctx) {
+      const { width, height, floorY, leftWall, rightWall, ceilingY, floorSegments } = this.world;
+      const rand = seededRandom(5172);
+      const midX = width / 2;
+
+      // Grand gilded obsidian blacksmith cathedral backdrop
+      const bg = ctx.createLinearGradient(0, 0, 0, height);
+      bg.addColorStop(0, "#0b0d15");
+      bg.addColorStop(0.45, "#191c29");
+      bg.addColorStop(0.78, "#26171a");
+      bg.addColorStop(1, "#3b130a");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, width, height);
+
+      // Large dressed stone blocks with subtle warm brass mortar glints
+      const rowH = 44;
+      for (let row = 0; row < Math.ceil(floorY / rowH); row += 1) {
+        const y = row * rowH;
+        const offset = (row % 2) * 48;
+        for (let x = -offset; x < width + 96; x += 96) {
+          const t = rand();
+          ctx.fillStyle = `rgb(${24 + Math.floor(t * 16)}, ${26 + Math.floor(t * 14)}, ${36 + Math.floor(t * 18)})`;
+          ctx.fillRect(x + 2, y + 2, 92, rowH - 4);
+          ctx.fillStyle = "rgba(255, 224, 175, 0.032)";
+          ctx.fillRect(x + 3, y + 3, 90, 3);
+        }
+      }
+
+      // Grand central golden rose-window behind the Theodolite Throne
+      const roseY = 440;
+      const roseGlow = ctx.createRadialGradient(midX, roseY, 24, midX, roseY, 280);
+      roseGlow.addColorStop(0, "rgba(255, 214, 112, 0.22)");
+      roseGlow.addColorStop(0.45, "rgba(78, 205, 196, 0.08)");
+      roseGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = roseGlow;
+      ctx.beginPath();
+      ctx.arc(midX, roseY, 280, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(217, 164, 65, 0.34)";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(midX, roseY, 178, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(midX, roseY, 132, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 12; i += 1) {
+        const a = (i * Math.PI * 2) / 12;
+        ctx.beginPath();
+        ctx.moveTo(midX + Math.cos(a) * 48, roseY + Math.sin(a) * 48);
+        ctx.lineTo(midX + Math.cos(a) * 178, roseY + Math.sin(a) * 178);
+        ctx.stroke();
+      }
+
+      // Flanking tall gothic moonlit windows
+      this.drawWindow(ctx, 512, 136, 132, 190);
+      this.drawWindow(ctx, width - 644, 136, 132, 190);
+
+      // Twin colossal Master Forges framing West & East walls
+      this.drawBlastFurnace(ctx, 112, 232, floorY);
+      this.drawBlastFurnace(ctx, width - 344, 232, floorY);
+
+      // Heavy iron & gilded-brass cathedral columns dividing the 4 sections
+      [460, 760, 1040, 1340].forEach((px) => {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
+        ctx.fillRect(px - 8, ceilingY, 40, floorY - ceilingY);
+        ctx.fillStyle = "#222633";
+        ctx.fillRect(px - 4, ceilingY, 24, floorY - ceilingY);
+        ctx.fillStyle = "rgba(217, 164, 65, 0.25)";
+        ctx.fillRect(px - 4, ceilingY, 3, floorY - ceilingY);
+      });
+
+      // Stenciled section headers across the Final Chamber
+      ctx.font = "800 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+      ctx.textAlign = "center";
+      [
+        { x: 230, label: "SECTION I Â· EMBER FORGE" },
+        { x: 610, label: "SECTION II Â· MIRROR CHASM" },
+        { x: 900, label: "SECTION III Â· CLOCKWORK CORE" },
+        { x: 1520, label: "SECTION IV Â· GRAND EXIT" }
+      ].forEach((s) => {
+        ctx.fillStyle = "rgba(242, 201, 107, 0.28)";
+        ctx.fillText(s.label, s.x, ceilingY + 34);
+      });
+
+      // Vaulted iron ceiling & walls
+      ctx.fillStyle = "#0e1017";
+      ctx.fillRect(0, 0, width, ceilingY);
+      ctx.fillStyle = "#b88935";
+      ctx.fillRect(0, ceilingY - 5, width, 5);
+      ctx.fillStyle = "#18151d";
+      ctx.fillRect(0, 0, leftWall - 2, floorY);
+      ctx.fillRect(rightWall + 2, 0, width - rightWall, floorY);
+
+      // Massive basalt-and-brass rock islands hovering above the lava chasms
+      (floorSegments || []).forEach((seg) => {
+        const cliff = ctx.createLinearGradient(0, seg.y, 0, height);
+        cliff.addColorStop(0, "#35313b");
+        cliff.addColorStop(0.28, "#221c22");
+        cliff.addColorStop(0.75, "#191114");
+        cliff.addColorStop(1, "#33120b");
+        ctx.fillStyle = cliff;
+        ctx.fillRect(seg.x, seg.y, seg.w, seg.h);
+
+        // Stone seam courses
+        ctx.strokeStyle = "rgba(8, 8, 12, 0.5)";
+        ctx.lineWidth = 2;
+        for (let ry = seg.y + 30; ry < height; ry += 34) {
+          ctx.beginPath();
+          ctx.moveTo(seg.x, ry);
+          ctx.lineTo(seg.x + seg.w, ry);
+          ctx.stroke();
+        }
+
+        // Gilded brass & caution top walking surface
+        ctx.fillStyle = "#4d4544";
+        ctx.fillRect(seg.x, seg.y, seg.w, 9);
+        ctx.fillStyle = "rgba(242, 201, 107, 0.42)";
+        ctx.fillRect(seg.x, seg.y, seg.w, 2.5);
+      });
+    }
+
+    drawFinalAstrolabe(ctx) {
+      const midX = this.world.width / 2;
+      const midY = 440;
+      ctx.save();
+      ctx.translate(midX, midY);
+
+      // Outer counter-rotating bronze astrolabe ring
+      ctx.save();
+      ctx.rotate(this.time * 0.14);
+      ctx.strokeStyle = "rgba(217, 164, 65, 0.16)";
+      ctx.lineWidth = 8;
+      ctx.setLineDash([28, 16]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 224, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Inner rotating cyan-brass sighting ring
+      ctx.save();
+      ctx.rotate(-this.time * 0.22);
+      ctx.strokeStyle = "rgba(78, 205, 196, 0.14)";
+      ctx.lineWidth = 4;
+      ctx.setLineDash([16, 12]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 152, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    bakeFinalChamber(ctx) {
+      const { width, height, floorY, leftWall, rightWall, ceilingY, floorSegments } = this.world;
+      const rand = seededRandom(5172);
+      const midX = width / 2;
+
+      // Grand gilded obsidian blacksmith cathedral backdrop
+      const bg = ctx.createLinearGradient(0, 0, 0, height);
+      bg.addColorStop(0, "#0b0d15");
+      bg.addColorStop(0.45, "#191c29");
+      bg.addColorStop(0.78, "#26171a");
+      bg.addColorStop(1, "#3b130a");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, width, height);
+
+      // Large dressed stone blocks with subtle warm brass mortar glints
+      const rowH = 44;
+      for (let row = 0; row < Math.ceil(floorY / rowH); row += 1) {
+        const y = row * rowH;
+        const offset = (row % 2) * 48;
+        for (let x = -offset; x < width + 96; x += 96) {
+          const t = rand();
+          ctx.fillStyle = `rgb(${24 + Math.floor(t * 16)}, ${26 + Math.floor(t * 14)}, ${36 + Math.floor(t * 18)})`;
+          ctx.fillRect(x + 2, y + 2, 92, rowH - 4);
+          ctx.fillStyle = "rgba(255, 224, 175, 0.032)";
+          ctx.fillRect(x + 3, y + 3, 90, 3);
+        }
+      }
+
+      // Grand central golden rose-window behind the Theodolite Throne
+      const roseY = 440;
+      const roseGlow = ctx.createRadialGradient(midX, roseY, 24, midX, roseY, 280);
+      roseGlow.addColorStop(0, "rgba(255, 214, 112, 0.22)");
+      roseGlow.addColorStop(0.45, "rgba(78, 205, 196, 0.08)");
+      roseGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = roseGlow;
+      ctx.beginPath();
+      ctx.arc(midX, roseY, 280, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(217, 164, 65, 0.34)";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(midX, roseY, 178, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(midX, roseY, 132, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 12; i += 1) {
+        const a = (i * Math.PI * 2) / 12;
+        ctx.beginPath();
+        ctx.moveTo(midX + Math.cos(a) * 48, roseY + Math.sin(a) * 48);
+        ctx.lineTo(midX + Math.cos(a) * 178, roseY + Math.sin(a) * 178);
+        ctx.stroke();
+      }
+
+      // Flanking tall gothic moonlit windows
+      this.drawWindow(ctx, 512, 136, 132, 190);
+      this.drawWindow(ctx, width - 644, 136, 132, 190);
+
+      // Twin colossal Master Forges framing West & East walls
+      this.drawBlastFurnace(ctx, 112, 232, floorY);
+      this.drawBlastFurnace(ctx, width - 344, 232, floorY);
+
+      // Heavy iron & gilded-brass cathedral columns dividing the 4 sections
+      [460, 760, 1040, 1340].forEach((px) => {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
+        ctx.fillRect(px - 8, ceilingY, 40, floorY - ceilingY);
+        ctx.fillStyle = "#222633";
+        ctx.fillRect(px - 4, ceilingY, 24, floorY - ceilingY);
+        ctx.fillStyle = "rgba(217, 164, 65, 0.25)";
+        ctx.fillRect(px - 4, ceilingY, 3, floorY - ceilingY);
+      });
+
+      // Stenciled section headers across the Final Chamber
+      ctx.font = "800 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+      ctx.textAlign = "center";
+      [
+        { x: 230, label: "SECTION I · EMBER FORGE" },
+        { x: 610, label: "SECTION II · MIRROR CHASM" },
+        { x: 900, label: "SECTION III · CLOCKWORK CORE" },
+        { x: 1520, label: "SECTION IV · GRAND EXIT" }
+      ].forEach((s) => {
+        ctx.fillStyle = "rgba(242, 201, 107, 0.28)";
+        ctx.fillText(s.label, s.x, ceilingY + 34);
+      });
+
+      // Vaulted iron ceiling & walls
+      ctx.fillStyle = "#0e1017";
+      ctx.fillRect(0, 0, width, ceilingY);
+      ctx.fillStyle = "#b88935";
+      ctx.fillRect(0, ceilingY - 5, width, 5);
+      ctx.fillStyle = "#18151d";
+      ctx.fillRect(0, 0, leftWall - 2, floorY);
+      ctx.fillRect(rightWall + 2, 0, width - rightWall, floorY);
+
+      // Massive basalt-and-brass rock islands hovering above the lava chasms
+      (floorSegments || []).forEach((seg) => {
+        const cliff = ctx.createLinearGradient(0, seg.y, 0, height);
+        cliff.addColorStop(0, "#35313b");
+        cliff.addColorStop(0.28, "#221c22");
+        cliff.addColorStop(0.75, "#191114");
+        cliff.addColorStop(1, "#33120b");
+        ctx.fillStyle = cliff;
+        ctx.fillRect(seg.x, seg.y, seg.w, seg.h);
+
+        // Stone seam courses
+        ctx.strokeStyle = "rgba(8, 8, 12, 0.5)";
+        ctx.lineWidth = 2;
+        for (let ry = seg.y + 30; ry < height; ry += 34) {
+          ctx.beginPath();
+          ctx.moveTo(seg.x, ry);
+          ctx.lineTo(seg.x + seg.w, ry);
+          ctx.stroke();
+        }
+
+        // Gilded brass & caution top walking surface
+        ctx.fillStyle = "#4d4544";
+        ctx.fillRect(seg.x, seg.y, seg.w, 9);
+        ctx.fillStyle = "rgba(242, 201, 107, 0.42)";
+        ctx.fillRect(seg.x, seg.y, seg.w, 2.5);
+      });
+    }
+
+    drawFinalAstrolabe(ctx) {
+      const midX = this.world.width / 2;
+      const midY = 440;
+      ctx.save();
+      ctx.translate(midX, midY);
+
+      // Outer counter-rotating bronze astrolabe ring
+      ctx.save();
+      ctx.rotate(this.time * 0.14);
+      ctx.strokeStyle = "rgba(217, 164, 65, 0.16)";
+      ctx.lineWidth = 8;
+      ctx.setLineDash([28, 16]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 224, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Inner rotating cyan-brass sighting ring
+      ctx.save();
+      ctx.rotate(-this.time * 0.22);
+      ctx.strokeStyle = "rgba(78, 205, 196, 0.14)";
+      ctx.lineWidth = 4;
+      ctx.setLineDash([16, 12]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 152, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
       ctx.restore();
     }
 

@@ -251,7 +251,7 @@
 
     if (levelSubtitleEl) {
       levelSubtitleEl.textContent =
-        activeLevel.id === 5 ? "LEVEL 5 · PHASE 16" : activeLevel.subtitle;
+        activeLevel.id === 5 ? "LEVEL 5 · PHASE 17 · FINAL" : activeLevel.subtitle;
     }
     if (guideTitleEl) {
       if (activeLevel.id === 1) {
@@ -263,7 +263,7 @@
       } else if (activeLevel.id === 4) {
         guideTitleEl.textContent = "Level 4: Dark Mechanical Chamber";
       } else {
-        guideTitleEl.textContent = "Level 5: Clockwork Reactor (Combined)";
+        guideTitleEl.textContent = "Level 5: Final Blacksmith Chamber";
       }
     }
     if (guideWorldLabel) {
