@@ -15,6 +15,7 @@
     updateMovingPlatforms,
     resetMovingPlatforms,
     LavaHazardSystem,
+    LaserBridgeSystem,
     createMirrors,
     GearSystem,
     LaserPuzzle,
@@ -96,6 +97,7 @@
   let activeLevel = levels[currentLevelIndex];
   let background = null;
   let hazards = null;
+  let bridges = null;
   let puzzle = null;
   let gears = null;
   let theodolite = null;
@@ -143,6 +145,7 @@
     lastUnlockedReward = null;
     background = getBackground(activeLevel);
     hazards = new LavaHazardSystem(activeLevel.world.lavaPits);
+    bridges = new LaserBridgeSystem(activeLevel.laserBridges);
     puzzle = new LaserPuzzle(activeLevel.puzzle);
     gears = new GearSystem(activeLevel.gearTrains);
     theodolite = new Theodolite(activeLevel.theodolite);
@@ -152,13 +155,14 @@
     players = createPlayers(activeLevel);
     platforms = activeLevel.platforms;
     resetMovingPlatforms(platforms);
+    bridges.reset(platforms);
     gears.reset(platforms);
 
     resizeCanvas();
 
     if (levelSubtitleEl) {
       levelSubtitleEl.textContent =
-        activeLevel.id === 3 ? "LEVEL 3 · PHASE 9" : activeLevel.subtitle;
+        activeLevel.id === 3 ? "LEVEL 3 · PHASE 10" : activeLevel.subtitle;
     }
     if (guideTitleEl) {
       if (activeLevel.id === 1) {
@@ -344,6 +348,7 @@
     mirrors.forEach((m) => m.reset());
     puzzle.reset();
     resetMovingPlatforms(platforms);
+    bridges.reset(platforms);
     gears.reset(platforms);
     hazards.reset();
     lastUnlockedReward = null;
@@ -493,6 +498,7 @@
     updateMovingPlatforms(platforms, background.time);
     theodolite.update(dt, input, activeLevel.world, platforms, players, puzzle.targets, mirrors);
     puzzle.update(dt, theodolite, players);
+    bridges.update(dt, theodolite, puzzle, platforms);
     gears.update(dt, puzzle, platforms);
     for (let i = 0; i < players.length; i += 1) {
       players[i].update(dt, input, activeLevel.world, activeLevel.physics, platforms);
@@ -515,6 +521,7 @@
 
     puzzle.draw(ctx);
     gears.draw(ctx, platforms);
+    bridges.draw(ctx);
     drawPlatforms(ctx, platforms, activeLevel.world.floorY, activeLevel.world.ceilingY);
 
     for (let i = 0; i < players.length; i += 1) {

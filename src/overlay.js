@@ -95,6 +95,27 @@
     for (let i = 0; i < platforms.length; i += 1) {
       const p = platforms[i];
       if (p.style === "gearGate" && p.gateOpen) continue;
+      if (p.style === "laserBridge") {
+        const active = p.type === "oneWay";
+        ctx.save();
+        ctx.strokeStyle = active ? "rgba(78, 205, 196, 0.95)" : "rgba(255, 179, 71, 0.45)";
+        ctx.fillStyle = active ? "rgba(78, 205, 196, 0.16)" : "rgba(255, 179, 71, 0.06)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.strokeRect(p.x, p.y, p.w, p.h);
+        ctx.setLineDash([]);
+        ctx.restore();
+        drawTag(
+          ctx,
+          p.x + p.w / 2,
+          p.y - 22,
+          `${p.label} · ${active ? "ON" : "OFF"}`,
+          active ? "#4ecdc4" : "#ffd166",
+          "center"
+        );
+        continue;
+      }
       const isSolid = p.type === "solid";
       ctx.save();
       ctx.fillStyle = isSolid

@@ -57,6 +57,9 @@
     for (let i = 0; i < platforms.length; i += 1) {
       const p = platforms[i];
       switch (p.style) {
+        case "laserBridge":
+          // Rendered dynamically by LaserBridgeSystem with hard-light glow & pylons
+          break;
         case "moving":
           drawMovingPlatform(ctx, p);
           break;

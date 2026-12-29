@@ -378,7 +378,7 @@
       }
       for (let i = 0; i < platforms.length; i += 1) {
         const plat = platforms[i];
-        if (plat.type === "openGate") continue;
+        if (plat.type === "openGate" || plat.type === "inactiveBridge") continue;
         if (this.x + halfW * 0.6 > plat.x && this.x - halfW * 0.6 < plat.x + plat.w) {
           if (plat.y >= this.y - 2 && plat.y < shadowY) {
             shadowY = plat.y;

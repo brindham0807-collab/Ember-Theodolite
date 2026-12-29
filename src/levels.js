@@ -398,6 +398,10 @@
         ]
       },
       platforms: [
+        // --- Laser-Powered Bridges across BOTH lava chasms (Phase 10) ---
+        { id: "west-bridge-plat", label: "Laser Bridge W", x: 388, y: 728, w: 284, h: 14, type: "inactiveBridge", style: "laserBridge" },
+        { id: "east-bridge-plat", label: "Laser Bridge E", x: 928, y: 728, w: 284, h: 14, type: "inactiveBridge", style: "laserBridge" },
+
         // --- Moving Platforms across the lava chasms & up to upper galleries! ---
         {
           id: "west-ferry",
@@ -509,6 +513,38 @@
             { x: 1252, y: 326, radius: 24, teeth: 12, color: "#9da9be", spokes: 4 },
             { x: 1202, y: 356, radius: 28, teeth: 12, color: "#d9a441", spokes: 5 }
           ]
+        }
+      ],
+      // Laser-Powered Hard-Light Bridges (Phase 10)
+      // Activate by aiming theodolite directly at each bridge emitter OR solving TARGET A / B!
+      laserBridges: [
+        {
+          id: "west-bridge",
+          platformId: "west-bridge-plat",
+          shortLabel: "BRIDGE W",
+          linkedTargetId: "v-target-a",
+          x: 388,
+          y: 728,
+          w: 284,
+          h: 14,
+          growFrom: "right",
+          color: "#ff9b42",
+          chargeTime: 0.45,
+          emitter: { x: 678, y: 696, radius: 18 }
+        },
+        {
+          id: "east-bridge",
+          platformId: "east-bridge-plat",
+          shortLabel: "BRIDGE E",
+          linkedTargetId: "v-target-b",
+          x: 928,
+          y: 728,
+          w: 284,
+          h: 14,
+          growFrom: "left",
+          color: "#4ecdc4",
+          chargeTime: 0.45,
+          emitter: { x: 922, y: 696, radius: 18 }
         }
       ],
       puzzle: {
