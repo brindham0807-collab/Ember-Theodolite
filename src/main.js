@@ -1,15 +1,11 @@
 /**
- * Ember Theodolite — Level 2 · Phase 6: Mirror System
- * Multi-level bootstrap, pointer interaction & game loop.
- *
- * Pointer controls:
- *   - Drag a mirror bar   → MOVE the mirror anywhere inside the room
- *   - Drag a brass knob   → ROTATE that mirror smoothly
- *   - Scroll wheel        → Fine-rotate hovered/selected mirror
- *   - Drag empty canvas   → Aim the theodolite laser directly
+ * Ember Theodolite — Level 2 · Phase 8: Connected Challenge & Level Unlock
+ * Multi-level bootstrap, progression persistence, pointer controls & loop.
  */
 (function () {
   "use strict";
+
+  const STORAGE_KEY = "ember-theodolite-unlocked-level";
 
   const {
     levels,
@@ -41,10 +37,18 @@
   const p1StartLabel = document.getElementById("p1StartLabel");
   const p2StartLabel = document.getElementById("p2StartLabel");
 
+  // Connected puzzle status strip elements
+  const puzzleChainEl = document.getElementById("puzzleChain");
+  const stepAEl = document.getElementById("stepA");
+  const stepBEl = document.getElementById("stepB");
+  const stepExitEl = document.getElementById("stepExit");
+
   // Level completion banner elements
   const winBanner = document.getElementById("winBanner");
+  const winKickerEl = document.getElementById("winKicker");
   const winTitleEl = document.getElementById("winTitle");
   const winPlayerEl = document.getElementById("winPlayer");
+  const unlockNoteEl = document.getElementById("unlockNote");
   const nextLevelBtn = document.getElementById("nextLevelBtn");
   const playAgainBtn = document.getElementById("playAgainBtn");
 
@@ -54,7 +58,28 @@
   const dirReadoutEl = document.getElementById("dirReadout");
   const hitReadoutEl = document.getElementById("hitReadout");
 
-  // Cache baked room backgrounds so switching between L1 and L2 is instantaneous
+  // Load persisted progression (L1 & L2 unlocked by default; L3 unlocks after beating L2!)
+  function loadUnlockedLevel() {
+    try {
+      const raw = Number(window.localStorage.getItem(STORAGE_KEY));
+      return Number.isFinite(raw) && raw >= 2 ? Math.min(levels.length, raw) : 2;
+    } catch (_err) {
+      return 2;
+    }
+  }
+
+  function saveUnlockedLevel(val) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, String(val));
+    } catch (_err) {
+      // Ignore storage errors in restricted private browsing modes
+    }
+  }
+
+  let unlockedLevel = loadUnlockedLevel();
+  let lastUnlockedReward = null;
+
+  // Cache baked room backgrounds so switching between levels is instantaneous
   const backgroundCache = new Map();
   function getBackground(level) {
     if (!backgroundCache.has(level.id)) {
@@ -63,7 +88,7 @@
     return backgroundCache.get(level.id);
   }
 
-  // Active level state (boots on Level 2 so Phase 6 mirrors shine immediately)
+  // Active level state (boots straight into Level 2 challenge)
   let currentLevelIndex = Math.min(1, levels.length - 1);
   let activeLevel = levels[currentLevelIndex];
   let background = null;
@@ -88,9 +113,30 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  function syncLevelButtons() {
+    levelBtns.forEach((btn) => {
+      const id = Number(btn.dataset.level);
+      const isLocked = id > unlockedLevel;
+      btn.disabled = isLocked;
+      btn.classList.toggle("locked", isLocked);
+      btn.classList.toggle("active", id === activeLevel.id);
+      btn.textContent = isLocked ? `L${id} 🔒` : `L${id}`;
+      if (isLocked) {
+        btn.title = `Complete Level ${id - 1} to unlock Level ${id}`;
+      } else {
+        const lv = levels.find((l) => l.id === id);
+        btn.title = lv ? `Level ${id}: ${lv.title} (${id})` : `Level ${id}`;
+      }
+    });
+  }
+
   function loadLevel(index) {
-    currentLevelIndex = Math.max(0, Math.min(levels.length - 1, index));
-    activeLevel = levels[currentLevelIndex];
+    const targetLevel = levels[index];
+    if (!targetLevel || targetLevel.id > unlockedLevel) return;
+
+    currentLevelIndex = index;
+    activeLevel = targetLevel;
+    lastUnlockedReward = null;
     background = getBackground(activeLevel);
     puzzle = new LaserPuzzle(activeLevel.puzzle);
     gears = new GearSystem(activeLevel.gearTrains);
@@ -106,16 +152,16 @@
 
     if (levelSubtitleEl) {
       levelSubtitleEl.textContent =
-        activeLevel.id === 2 ? "LEVEL 2 · PHASE 7" : activeLevel.subtitle;
+        activeLevel.id === 2 ? "LEVEL 2 · PHASE 8" : activeLevel.subtitle;
     }
-    levelBtns.forEach((btn) => {
-      btn.classList.toggle("active", Number(btn.dataset.level) === activeLevel.id);
-    });
     if (guideTitleEl) {
-      guideTitleEl.textContent =
-        activeLevel.id === 1
-          ? "Level 1: Blacksmith Workshop"
-          : "Level 2: Mirror Reflection Puzzle";
+      if (activeLevel.id === 1) {
+        guideTitleEl.textContent = "Level 1: Blacksmith Workshop";
+      } else if (activeLevel.id === 2) {
+        guideTitleEl.textContent = "Level 2: Connected Mirror & Gear Challenge";
+      } else {
+        guideTitleEl.textContent = "Level 3: Clockwork Vault";
+      }
     }
     if (guideWorldLabel) {
       guideWorldLabel.textContent = `${activeLevel.world.width}×${activeLevel.world.height}`;
@@ -123,7 +169,7 @@
     if (guideTargetsLabel) {
       const count = activeLevel.puzzle.targets.length;
       guideTargetsLabel.textContent =
-        count === 1 ? "1 Prism Target" : `${count} Targets + ${mirrors.length} Mirrors`;
+        count === 1 ? "1 Target" : `${count} Connected Targets + ${mirrors.length} Mirrors`;
     }
     if (p1StartLabel && activeLevel.players[0]) {
       p1StartLabel.textContent = `(${activeLevel.players[0].startX}, ${activeLevel.players[0].startY})`;
@@ -132,6 +178,7 @@
       p2StartLabel.textContent = `(${activeLevel.players[1].startX}, ${activeLevel.players[1].startY})`;
     }
 
+    syncLevelButtons();
     syncHudState();
   }
 
@@ -172,8 +219,82 @@
     if (winBanner && puzzle) {
       winBanner.hidden = !puzzle.completed;
     }
+    if (puzzleChainEl && puzzle) {
+      puzzleChainEl.hidden = puzzle.targets.length < 2;
+    }
     if (nextLevelBtn) {
-      nextLevelBtn.hidden = currentLevelIndex >= levels.length - 1;
+      const hasNext = currentLevelIndex < levels.length - 1;
+      nextLevelBtn.hidden = !hasNext;
+    }
+  }
+
+  function updatePuzzleChainHud() {
+    if (!puzzleChainEl || puzzle.targets.length < 2) return;
+    const tA = puzzle.targets[0];
+    const tB = puzzle.targets[1];
+
+    if (stepAEl) {
+      stepAEl.classList.toggle("done", tA.active);
+      stepAEl.textContent = tA.active ? "1. M1 → A ✓" : "1. M1 → A";
+    }
+    if (stepBEl) {
+      stepBEl.classList.toggle("done", tB.active);
+      stepBEl.classList.toggle("unlocked", tA.active && !tB.active);
+      stepBEl.textContent = tB.active
+        ? "2. M2 → B ✓"
+        : tA.active
+          ? "2. M2 → B (OPEN)"
+          : "2. M2 → B 🔒";
+    }
+    if (stepExitEl) {
+      stepExitEl.classList.toggle("done", puzzle.solved);
+      stepExitEl.textContent = puzzle.solved ? "EXIT OPEN ✓" : "EXIT LOCKED";
+    }
+  }
+
+  function handleLevelCompletion() {
+    const nextIdx = currentLevelIndex + 1;
+    if (nextIdx < levels.length) {
+      const nextLv = levels[nextIdx];
+      if (nextLv.id > unlockedLevel) {
+        unlockedLevel = nextLv.id;
+        saveUnlockedLevel(unlockedLevel);
+        lastUnlockedReward = nextLv;
+        syncLevelButtons();
+      }
+    }
+
+    if (winBanner) {
+      if (winKickerEl) {
+        winKickerEl.textContent =
+          lastUnlockedReward
+            ? `🔓 LEVEL ${lastUnlockedReward.id} UNLOCKED · ${lastUnlockedReward.title.toUpperCase()}`
+            : "ALL PUZZLES SOLVED · EXIT REACHED";
+      }
+      if (winTitleEl) {
+        winTitleEl.textContent = `Level ${activeLevel.id} Complete!`;
+      }
+      if (winPlayerEl) {
+        winPlayerEl.textContent = puzzle.completedBy || "Player";
+      }
+      if (unlockNoteEl) {
+        if (lastUnlockedReward) {
+          unlockNoteEl.textContent = `Next challenge unlocked: ${lastUnlockedReward.title}!`;
+          unlockNoteEl.hidden = false;
+        } else if (nextIdx >= levels.length) {
+          unlockNoteEl.textContent = "You mastered every level in Ember Theodolite!";
+          unlockNoteEl.hidden = false;
+        } else {
+          unlockNoteEl.hidden = true;
+        }
+      }
+      if (nextLevelBtn) {
+        nextLevelBtn.hidden = nextIdx >= levels.length;
+        if (nextIdx < levels.length) {
+          nextLevelBtn.textContent = `Play Level ${levels[nextIdx].id} →`;
+        }
+      }
+      winBanner.hidden = false;
     }
   }
 
@@ -195,17 +316,9 @@
       const bounceTag = t.bounces > 0 ? ` · ${t.bounces}B` : "";
       hitReadoutEl.textContent = t.laserOn ? `${t.target}${bounceTag}` : "OFF";
     }
+    updatePuzzleChainHud();
     if (winBanner && puzzle.completed && winBanner.hidden) {
-      if (winTitleEl) {
-        winTitleEl.textContent = `Level ${activeLevel.id} Complete!`;
-      }
-      if (winPlayerEl) {
-        winPlayerEl.textContent = puzzle.completedBy || "Player";
-      }
-      if (nextLevelBtn) {
-        nextLevelBtn.hidden = currentLevelIndex >= levels.length - 1;
-      }
-      winBanner.hidden = false;
+      handleLevelCompletion();
     }
   }
 
@@ -225,6 +338,7 @@
     mirrors.forEach((m) => m.reset());
     puzzle.reset();
     gears.reset(platforms);
+    lastUnlockedReward = null;
     syncHudState();
   }
 
@@ -241,7 +355,7 @@
     if (hit) {
       selectMirror(hit.mirror);
       dragState = {
-        kind: hit.mode, // "move" or "rotate"
+        kind: hit.mode,
         mirror: hit.mirror,
         offsetX: hit.mirror.x - pt.x,
         offsetY: hit.mirror.y - pt.y
@@ -270,7 +384,6 @@
       return;
     }
 
-    // Hover feedback on mirrors & knobs
     const hit = findMirrorHit(pt);
     for (let i = 0; i < mirrors.length; i += 1) {
       mirrors[i].hovered = Boolean(hit && hit.mirror === mirrors[i]);
@@ -289,7 +402,6 @@
   canvas.addEventListener("pointerup", endPointer);
   canvas.addEventListener("pointercancel", endPointer);
 
-  // Scroll wheel smoothly rotates the hovered or selected mirror
   canvas.addEventListener(
     "wheel",
     (event) => {
@@ -317,7 +429,6 @@
     });
   });
 
-  // Wire HUD buttons
   if (toggleLaserBtn) {
     toggleLaserBtn.addEventListener("click", () => {
       theodolite.toggleLaser();
@@ -342,7 +453,7 @@
     });
   }
 
-  // Boot Level 2 (Grand Foundry Hall) immediately for Phase 6
+  // Boot Level 2 challenge
   loadLevel(currentLevelIndex);
 
   let lastTime = performance.now();
@@ -354,11 +465,11 @@
     // Hotkeys
     if (input.wasPressed("Digit1")) loadLevel(0);
     if (input.wasPressed("Digit2")) loadLevel(1);
+    if (input.wasPressed("Digit3")) loadLevel(2);
     if (input.wasPressed("KeyG")) toggleGrid();
     if (input.wasPressed("KeyR")) resetScene();
     if (input.wasPressed("KeyH")) toggleGuide();
 
-    // Rotate selected mirror with Z / C (Shift for fine precision)
     if (selectedMirror) {
       const fine = input.isDown(["ShiftLeft", "ShiftRight"]) ? 0.25 : 1;
       let mTurn = 0;
@@ -378,20 +489,17 @@
       players[i].update(dt, input, activeLevel.world, activeLevel.physics, platforms);
     }
 
-    // Build set of currently reflecting mirror IDs for visual shimmer
     const reflectingIds = new Set();
     for (let i = 0; i < theodolite.reflections.length; i += 1) {
       reflectingIds.add(theodolite.reflections[i].mirrorId);
     }
 
-    // Clear & draw scene in clean painter's order
+    // Render scene
     ctx.clearRect(0, 0, activeLevel.world.width, activeLevel.world.height);
     background.draw(ctx);
 
-    // Draw conduit pipes, exit door & laser targets behind meshing gears
     puzzle.draw(ctx);
     gears.draw(ctx, platforms);
-
     drawPlatforms(ctx, platforms, activeLevel.world.floorY, activeLevel.world.ceilingY);
 
     for (let i = 0; i < players.length; i += 1) {
@@ -404,7 +512,6 @@
       players[i].draw(ctx, activeLevel.world.floorY, platforms);
     }
 
-    // Draw laser segments & θi=θr reflections cleanly, with mirrors framing the bounce
     theodolite.drawLaser(ctx);
     for (let i = 0; i < mirrors.length; i += 1) {
       mirrors[i].draw(ctx, background.time, reflectingIds.has(mirrors[i].id));

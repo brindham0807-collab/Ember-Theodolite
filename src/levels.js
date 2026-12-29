@@ -212,6 +212,20 @@
         // --- Suspended upper baffles (block direct shots so players learn reflection!) ---
         { id: "west-baffle", label: "Iron Baffle", x: 492, y: 230, w: 34, h: 172, type: "solid", style: "baffle" },
         { id: "east-baffle", label: "Iron Baffle", x: 1074, y: 230, w: 34, h: 172, type: "solid", style: "baffle" },
+        // Connected puzzle shutter: blocks East laser lane until Puzzle 1 (TARGET A + West Gears) opens it!
+        {
+          id: "east-shutter",
+          label: "Laser Shutter",
+          badge: "LINKED: A",
+          x: 1078,
+          y: 402,
+          w: 26,
+          h: 110,
+          type: "solid",
+          style: "gearGate",
+          linkedTargetId: "target-a",
+          accent: "#ff9b42"
+        },
 
         // --- Solid floor obstacles (full 4-sided collision) ---
         { id: "anvil-block", label: "Anvil Block", x: 536, y: 682, w: 92, h: 86, type: "solid", style: "anvilBlock" },
@@ -268,7 +282,7 @@
         {
           id: "west-train",
           linkedTargetId: "target-a",
-          gateId: "west-gate",
+          gateIds: ["west-gate", "east-shutter"],
           accent: "#ff9b42",
           speed: 1.85,
           winchAnchor: { x: 438, y: 562 },
@@ -309,6 +323,12 @@
               { x: 484, y: 750 },
               { x: 1456, y: 750 },
               { x: 1456, y: 638 }
+            ],
+            // Visible brass power link connecting Puzzle 1 (A) directly to East Shutter!
+            extraConduit: [
+              { x: 484, y: 528 },
+              { x: 1091, y: 528 },
+              { x: 1091, y: 498 }
             ]
           },
           {
@@ -332,6 +352,147 @@
       players: [
         { ...PLAYER_TEMPLATES.p1, startX: 205, startY: 768, facing: 1 },
         { ...PLAYER_TEMPLATES.p2, startX: 1300, startY: 768, facing: -1 }
+      ]
+    },
+
+    // =========================================================================
+    // LEVEL 3 — Clockwork Vault (Unlocked after completing Level 2!)
+    // =========================================================================
+    {
+      id: 3,
+      shortName: "L3",
+      title: "Clockwork Vault",
+      subtitle: "LEVEL 3 · UNLOCKED",
+      theme: "foundry",
+      world: {
+        width: 1600,
+        height: 900,
+        floorY: 768,
+        leftWall: 64,
+        rightWall: 1536,
+        ceilingY: 72,
+        gridSize: 100
+      },
+      physics: SHARED_PHYSICS,
+      background: {
+        forgeGlow: { x: 224, y: 585, radius: 340 },
+        eastForgeGlow: { x: 1376, y: 585, radius: 310 },
+        emberOrigin: { x: 224, y: 612, spreadX: 108 },
+        eastEmberOrigin: { x: 1376, y: 612, spreadX: 98 },
+        lanterns: [
+          { x: 356, y: 170, radius: 185 },
+          { x: 650, y: 160, radius: 175 },
+          { x: 950, y: 160, radius: 175 },
+          { x: 1244, y: 170, radius: 185 }
+        ]
+      },
+      platforms: [
+        // Twin vault baffles + connected shutter
+        { id: "v-west-baffle", label: "Iron Baffle", x: 540, y: 210, w: 34, h: 192, type: "solid", style: "baffle" },
+        { id: "v-east-baffle", label: "Iron Baffle", x: 1026, y: 210, w: 34, h: 192, type: "solid", style: "baffle" },
+        { id: "v-east-shutter", label: "Vault Shutter", badge: "LINKED: A", x: 1030, y: 402, w: 26, h: 110, type: "solid", style: "gearGate", linkedTargetId: "v-target-a", accent: "#ff9b42" },
+        // Center solid vault pillar & floor crates
+        { id: "v-left-crate", label: "Vault Crate", x: 470, y: 696, w: 72, h: 72, type: "solid", style: "crate" },
+        { id: "v-right-crate", label: "Vault Crate", x: 1058, y: 696, w: 72, h: 72, type: "solid", style: "crate" },
+        // Elevated stepping decks
+        { id: "v-west-ledge", label: "West Deck", x: 240, y: 664, w: 186, h: 20, type: "oneWay", style: "iron" },
+        { id: "v-west-mid", label: "West Bridge", x: 520, y: 590, w: 150, h: 18, type: "oneWay", style: "timber" },
+        { id: "v-center-deck", label: "Center Deck", x: 688, y: 512, w: 224, h: 22, type: "oneWay", style: "timber" },
+        { id: "v-east-mid", label: "East Bridge", x: 930, y: 590, w: 150, h: 18, type: "oneWay", style: "timber" },
+        { id: "v-east-ledge", label: "East Deck", x: 1174, y: 664, w: 186, h: 20, type: "oneWay", style: "iron" },
+        // Blocked Vault Gate guarding the Exit Door until Target B spins it open!
+        { id: "v-exit-lintel", label: "Vault Lintel", x: 1368, y: 568, w: 36, h: 68, type: "solid", style: "wall" },
+        { id: "v-exit-gate", label: "Vault Gate", x: 1368, y: 636, w: 36, h: 132, type: "solid", style: "gearGate", linkedTargetId: "v-target-b", accent: "#4ecdc4" }
+      ],
+      theodolite: {
+        baseX: 800,
+        baseY: 512,
+        pivotHeight: 56,
+        lensOffset: 34,
+        defaultAngleDeg: 180,
+        rotateSpeedDeg: 86,
+        fineMultiplier: 0.25,
+        laserOn: true,
+        maxRange: 1900,
+        maxBounces: 6,
+        ceilingY: 72,
+        color: "#4ecdc4",
+        coreColor: "#eaffff",
+        controls: {
+          rotateCCW: ["KeyQ"],
+          rotateCW: ["KeyE"],
+          fine: ["ShiftLeft", "ShiftRight"],
+          toggleLaser: ["KeyF"]
+        }
+      },
+      mirrors: [
+        { id: "v-mirror-1", label: "M1", x: 360, y: 456, angleDeg: 120, length: 88 },
+        { id: "v-mirror-2", label: "M2", x: 1240, y: 456, angleDeg: 60, length: 88 }
+      ],
+      gearTrains: [
+        {
+          id: "v-west-train",
+          linkedTargetId: "v-target-a",
+          gateIds: ["v-east-shutter"],
+          accent: "#ff9b42",
+          speed: 2.0,
+          gears: [
+            { x: 360, y: 294, radius: 30, teeth: 14, color: "#d9923f", spokes: 5 },
+            { x: 408, y: 326, radius: 24, teeth: 12, color: "#9da9be", spokes: 4 },
+            { x: 458, y: 356, radius: 28, teeth: 12, color: "#d9a441", spokes: 5 }
+          ]
+        },
+        {
+          id: "v-east-train",
+          linkedTargetId: "v-target-b",
+          gateIds: ["v-exit-gate"],
+          accent: "#4ecdc4",
+          speed: 2.0,
+          winchAnchor: { x: 1386, y: 562 },
+          gears: [
+            { x: 1240, y: 294, radius: 30, teeth: 14, color: "#4ecdc4", spokes: 5 },
+            { x: 1288, y: 326, radius: 24, teeth: 12, color: "#9da9be", spokes: 4 },
+            { x: 1336, y: 356, radius: 28, teeth: 12, color: "#d9a441", spokes: 5 }
+          ]
+        }
+      ],
+      puzzle: {
+        targets: [
+          {
+            id: "v-target-a",
+            label: "TARGET A",
+            x: 360,
+            y: 224,
+            radius: 26,
+            chargeTime: 0.55,
+            accent: "#ff9b42",
+            conduit: [
+              { x: 360, y: 250 },
+              { x: 360, y: 400 },
+              { x: 1043, y: 400 }
+            ]
+          },
+          {
+            id: "v-target-b",
+            label: "TARGET B",
+            x: 1240,
+            y: 224,
+            radius: 26,
+            chargeTime: 0.55,
+            accent: "#4ecdc4",
+            conduit: [
+              { x: 1240, y: 250 },
+              { x: 1240, y: 528 },
+              { x: 1468, y: 528 },
+              { x: 1468, y: 638 }
+            ]
+          }
+        ],
+        exit: { x: 1426, y: 638, w: 84, h: 130 }
+      },
+      players: [
+        { ...PLAYER_TEMPLATES.p1, startX: 205, startY: 768, facing: 1 },
+        { ...PLAYER_TEMPLATES.p2, startX: 1260, startY: 768, facing: -1 }
       ]
     }
   ];

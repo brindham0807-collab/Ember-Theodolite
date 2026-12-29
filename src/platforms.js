@@ -148,9 +148,31 @@
     ctx.arc(p.x + p.w / 2, closedY - 9, 3.2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Floor threshold strip marking the gate slot
-    ctx.fillStyle = p.gateOpen ? "rgba(78, 205, 196, 0.35)" : "rgba(255, 107, 74, 0.3)";
-    ctx.fillRect(p.x, floorY - 3, p.w, 3);
+    // Floor threshold strip marking the gate slot (skip for elevated shutters)
+    if (closedY + closedH >= floorY - 4) {
+      ctx.fillStyle = p.gateOpen ? "rgba(78, 205, 196, 0.35)" : "rgba(255, 107, 74, 0.3)";
+      ctx.fillRect(p.x, floorY - 3, p.w, 3);
+    }
+
+    // Optional compact shutter badge for connected puzzle gates
+    if (p.badge && !p.gateOpen) {
+      ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+      const text = p.badge;
+      const tw = ctx.measureText(text).width + 10;
+      const bx = p.x + p.w / 2 - tw / 2;
+      const by = closedY + closedH + 6;
+      ctx.fillStyle = "rgba(12, 16, 24, 0.88)";
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, tw, 16, 999);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#ffe9c6";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, p.x + p.w / 2, by + 8.5);
+    }
 
     ctx.restore();
   }

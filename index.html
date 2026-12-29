@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ember Theodolite — Level 2 · Phase 7: Gear Mechanism</title>
+  <title>Ember Theodolite — Level 2 · Phase 8: Connected Challenge</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -14,21 +14,22 @@
         id="gameCanvas"
         width="1600"
         height="900"
-        aria-label="Ember Theodolite 2D foundry mirror puzzle canvas"
+        aria-label="Ember Theodolite 2D connected mirror and gear puzzle canvas"
       ></canvas>
 
       <!-- Minimal HUD Overlay -->
       <header class="hud-top">
         <div class="hud-left">
           <div class="title-badge">
-            <div class="title-kicker" id="levelSubtitle">LEVEL 2 · PHASE 7</div>
+            <div class="title-kicker" id="levelSubtitle">LEVEL 2 · PHASE 8</div>
             <h1>Ember Theodolite</h1>
           </div>
 
-          <!-- Level Switcher -->
+          <!-- Level Switcher (L3 unlocks after completing Level 2!) -->
           <div class="level-switcher" role="group" aria-label="Select level">
             <button type="button" class="lvl-btn" data-level="1" title="Level 1: Blacksmith Workshop (1)">L1</button>
-            <button type="button" class="lvl-btn active" data-level="2" title="Level 2: Mirror Reflection Hall (2)">L2</button>
+            <button type="button" class="lvl-btn active" data-level="2" title="Level 2: Grand Foundry Hall (2)">L2</button>
+            <button type="button" class="lvl-btn locked" data-level="3" disabled title="Complete Level 2 to unlock Level 3">L3 🔒</button>
           </div>
         </div>
 
@@ -47,7 +48,7 @@
           <span class="tele-sep" aria-hidden="true">|</span>
           <div class="tele-group">
             <span class="tele-label">Hit</span>
-            <code id="hitReadout">M1 · 1B</code>
+            <code id="hitReadout">CEILING · 1B</code>
           </div>
         </div>
 
@@ -60,44 +61,53 @@
             <span class="btn-key">G</span>
             <span>Hitboxes</span>
           </button>
-          <button type="button" id="resetBtn" class="hud-btn" title="Reset puzzle, mirrors &amp; players (R)">
+          <button type="button" id="resetBtn" class="hud-btn" title="Reset puzzle, mirrors &amp; gears (R)">
             <span class="btn-key">R</span>
             <span>Reset</span>
           </button>
-          <button type="button" id="toggleGuideBtn" class="hud-btn" title="Toggle reflection guide (H)">
+          <button type="button" id="toggleGuideBtn" class="hud-btn" title="Toggle challenge guide (H)">
             <span class="btn-key">H</span>
             <span>Guide</span>
           </button>
         </nav>
       </header>
 
+      <!-- Connected Two-Puzzle Objective Strip (visible on L2 & L3) -->
+      <div class="puzzle-chain" id="puzzleChain" aria-label="Connected puzzle progress">
+        <span class="chain-step" id="stepA">1. M1 &rarr; A</span>
+        <span class="chain-arrow" aria-hidden="true">&rarr;</span>
+        <span class="chain-step" id="stepB">2. M2 &rarr; B 🔒</span>
+        <span class="chain-arrow" aria-hidden="true">&rarr;</span>
+        <span class="chain-step" id="stepExit">EXIT LOCKED</span>
+      </div>
+
       <!-- Collapsible Learn-the-Basics Guide Card -->
       <aside class="basics-card" id="basicsCard" hidden aria-label="Level learning guide">
         <div class="basics-header">
-          <h2 id="guideTitle">Level 2: Mirror Reflection Puzzle</h2>
+          <h2 id="guideTitle">Level 2: Connected Mirror &amp; Gear Challenge</h2>
           <button type="button" id="closeGuideBtn" class="close-btn" aria-label="Close guide">&times;</button>
         </div>
-        <p class="basics-subtitle">Room size: <code id="guideWorldLabel">1600×900</code> &middot; <strong id="guideTargetsLabel">2 Targets + 2 Mirrors</strong></p>
+        <p class="basics-subtitle">Room: <code id="guideWorldLabel">1600×900</code> &middot; <strong id="guideTargetsLabel">2 Connected Targets + 2 Mirrors</strong></p>
         <ul class="checklist">
           <li>
             <span class="check-dot" aria-hidden="true">1</span>
             <div>
-              <strong>Law of Reflection (&theta;i = &theta;r)</strong>
-              <small>Suspended iron baffles block direct shots! Bounce the laser off <strong>M1</strong> &amp; <strong>M2</strong> to bend the beam around them.</small>
+              <strong>Puzzle 1 — Open the East Shutter</strong>
+              <small>Rotate <strong>M1</strong> to <code>135°</code> (aim <code>180° W</code>) to light <strong>TARGET A</strong>. Its gears raise <strong>West Gate</strong> <em>and</em> the <strong>Laser Shutter</strong> blocking Puzzle 2!</small>
             </div>
           </li>
           <li>
             <span class="check-dot" aria-hidden="true">2</span>
             <div>
-              <strong>Move &amp; Rotate Mirrors</strong>
-              <small><strong>Drag</strong> a mirror bar to move it, or <strong>drag the brass knob</strong> / scroll wheel / <code>Z</code>·<code>C</code> (<code>Shift</code> fine) to rotate it.</small>
+              <strong>Puzzle 2 — Unlock the Exit</strong>
+              <small>Aim right (<code>0° E</code>) through the opened shutter into <strong>M2</strong>, rotate to <code>45°</code> to hit <strong>TARGET B</strong>, spin the East gears &amp; open the <strong>Exit Door</strong>!</small>
             </div>
           </li>
           <li>
             <span class="check-dot" aria-hidden="true">3</span>
             <div>
-              <strong>Gears Unlock Blocked Doors</strong>
-              <small>Laser activation spins meshing brass <strong>gear trains</strong> that winch open the blocked <strong>West Gate</strong>, <strong>East Gate</strong> &amp; <strong>Exit Door</strong>!</small>
+              <strong>Unlock Level 3</strong>
+              <small>Walk either player into the glowing open exit to unlock <strong>Level 3: Clockwork Vault</strong>!</small>
             </div>
           </li>
         </ul>
@@ -115,13 +125,14 @@
         </div>
       </aside>
 
-      <!-- Level Complete Banner -->
+      <!-- Level Complete & Next Level Unlock Banner -->
       <section class="win-banner" id="winBanner" hidden aria-live="polite">
-        <div class="win-kicker">ALL TARGETS ACTIVE · EXIT REACHED</div>
+        <div class="win-kicker" id="winKicker">ALL PUZZLES SOLVED · EXIT REACHED</div>
         <h2 id="winTitle">Level 2 Complete!</h2>
         <p><span id="winPlayer">P2 · Theodolite</span> escaped through the unlocked foundry door.</p>
+        <p class="unlock-note" id="unlockNote" hidden></p>
         <div class="win-actions">
-          <button type="button" id="nextLevelBtn" class="win-btn primary" hidden>Next Level &rarr;</button>
+          <button type="button" id="nextLevelBtn" class="win-btn primary" hidden>Play Level 3 &rarr;</button>
           <button type="button" id="playAgainBtn" class="win-btn">Play Again <span class="btn-key">R</span></button>
         </div>
       </section>
@@ -147,7 +158,7 @@
         </div>
         <div class="control-pill divider" aria-hidden="true">&bull;</div>
         <div class="control-pill muted">
-          <kbd>1</kbd><kbd>2</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>R</kbd> <kbd>H</kbd>
+          <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>R</kbd> <kbd>H</kbd>
         </div>
       </footer>
     </div>

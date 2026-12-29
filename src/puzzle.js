@@ -153,7 +153,11 @@
 
     draw(ctx) {
       for (let i = 0; i < this.targets.length; i += 1) {
-        this.drawConduit(ctx, this.targets[i]);
+        const t = this.targets[i];
+        this.drawConduit(ctx, t, t.conduit);
+        if (t.extraConduit) {
+          this.drawConduit(ctx, t, t.extraConduit);
+        }
       }
       this.drawExitDoor(ctx);
       for (let i = 0; i < this.targets.length; i += 1) {
@@ -162,8 +166,8 @@
       this.drawParticles(ctx);
     }
 
-    drawConduit(ctx, target) {
-      const pts = target.conduit;
+    drawConduit(ctx, target, points) {
+      const pts = points || target.conduit;
       if (!pts || pts.length < 2) return;
 
       ctx.save();

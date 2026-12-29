@@ -62,7 +62,7 @@
       return {
         id: spec.id,
         linkedTargetId: spec.linkedTargetId,
-        gateId: spec.gateId || null,
+        gateIds: spec.gateIds || (spec.gateId ? [spec.gateId] : []),
         accent: spec.accent || "#d9a441",
         speed: spec.speed || 1.75, // Driver rad/s at full spin
         winchAnchor: spec.winchAnchor || null,
@@ -112,7 +112,7 @@
           p.closedH = p.h;
           p.closedY = p.y;
         }
-        const train = this.trains.find((tr) => tr.gateId === p.id);
+        const train = this.trains.find((tr) => tr.gateIds.includes(p.id));
         const open = train ? train.openAmount : 0;
         p.openAmount = open;
         // Bottom edge rises cleanly from floorY up into the stone lintel slot
@@ -180,7 +180,8 @@
     drawWinchChain(ctx, train, platforms) {
       if (!train.winchAnchor || train.gears.length === 0) return;
       const last = train.gears[train.gears.length - 1];
-      const gate = platforms ? platforms.find((p) => p.id === train.gateId) : null;
+      const primaryGateId = train.gateIds[0];
+      const gate = platforms ? platforms.find((p) => p.id === primaryGateId) : null;
       const pulley = train.winchAnchor;
       const chainEndY = gate ? gate.y + Math.max(6, gate.h) : pulley.y + 40;
 
