@@ -491,12 +491,20 @@
       ctx.roundRect(x, y, w, h, [10, 10, 0, 0]);
       ctx.clip();
 
+      const isFurnace = Boolean(this.exit.isFurnace);
       const portal = ctx.createRadialGradient(cx, y + h * 0.55, 6, cx, y + h * 0.55, h * 0.72);
       if (this.solved) {
-        portal.addColorStop(0, "#fff8d6");
-        portal.addColorStop(0.35, "#7ef9ee");
-        portal.addColorStop(0.75, "#238b87");
-        portal.addColorStop(1, "#0d2e33");
+        if (isFurnace) {
+          portal.addColorStop(0, "#ffffff");
+          portal.addColorStop(0.32, "#ffe07a");
+          portal.addColorStop(0.72, "#ff7e29");
+          portal.addColorStop(1, "#4d180a");
+        } else {
+          portal.addColorStop(0, "#fff8d6");
+          portal.addColorStop(0.35, "#7ef9ee");
+          portal.addColorStop(0.75, "#238b87");
+          portal.addColorStop(1, "#0d2e33");
+        }
       } else {
         portal.addColorStop(0, "#1d222c");
         portal.addColorStop(1, "#0d0f14");
@@ -566,12 +574,14 @@
       }
 
       const activeCount = this.getActiveCount();
+      const lockedText = this.exit.lockedLabel || "LOCKED";
+      const openText = this.exit.openLabel || "EXIT OPEN";
       const badgeText = this.solved
-        ? "EXIT OPEN"
+        ? openText
         : total > 1
-          ? `LOCKED ${activeCount}/${total}`
-          : "LOCKED";
-      this.drawPill(ctx, cx, y - 36, badgeText, this.solved ? "#4ecdc4" : "#ff8a3d");
+          ? `${lockedText} ${activeCount}/${total}`
+          : lockedText;
+      this.drawPill(ctx, cx, y - 36, badgeText, this.solved ? (isFurnace ? "#ffd166" : "#4ecdc4") : "#ff8a3d");
 
       ctx.restore();
     }

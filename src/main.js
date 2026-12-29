@@ -251,7 +251,7 @@
 
     if (levelSubtitleEl) {
       levelSubtitleEl.textContent =
-        activeLevel.id === 5 ? "LEVEL 5 · PHASE 18 · FINAL" : activeLevel.subtitle;
+        activeLevel.id === 5 ? "LEVEL 5 · PHASE 19 · FINAL PUZZLE" : activeLevel.subtitle;
     }
     if (guideTitleEl) {
       if (activeLevel.id === 1) {
@@ -408,7 +408,9 @@
       parts.push(`<span class="chain-arrow" aria-hidden="true">&rarr;</span>`);
     }
     const exitCls = puzzle.solved ? "chain-step done" : "chain-step";
-    parts.push(`<span class="${exitCls}">${puzzle.solved ? "EXIT OPEN ✓" : "EXIT LOCKED"}</span>`);
+    const openLabel = activeLevel.puzzle.exit.openLabel || "EXIT OPEN";
+    const lockedLabel = activeLevel.puzzle.exit.lockedLabel || "EXIT LOCKED";
+    parts.push(`<span class="${exitCls}">${puzzle.solved ? `${openLabel} ✓` : lockedLabel}</span>`);
     puzzleChainEl.innerHTML = parts.join("");
   }
 
@@ -459,10 +461,13 @@
         winKickerEl.textContent =
           lastUnlockedReward
             ? `🔓 LEVEL ${lastUnlockedReward.id} UNLOCKED · ${lastUnlockedReward.title.toUpperCase()}`
-            : "ALL PUZZLES SOLVED · EXIT REACHED";
+            : activeLevel.id === 5
+              ? "CENTRAL FURNACE GATE CONQUERED · VICTORY!"
+              : "ALL PUZZLES SOLVED · EXIT REACHED";
       }
       if (winTitleEl) {
-        winTitleEl.textContent = `Level ${activeLevel.id} Complete!`;
+        winTitleEl.textContent =
+          activeLevel.id === 5 ? "Ember Theodolite Complete!" : `Level ${activeLevel.id} Complete!`;
       }
       if (winPlayerEl) {
         winPlayerEl.textContent = puzzle.completedBy || "Player";

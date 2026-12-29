@@ -932,9 +932,9 @@
       id: 5,
       shortName: "L5",
       title: "Final Blacksmith Chamber",
-      subtitle: "LEVEL 5 · PHASE 18 · FINAL",
+      subtitle: "LEVEL 5 · PHASE 19 · FINAL PUZZLE",
       theme: "finalChamber",
-      timeLimit: 135,
+      timeLimit: 145,
       requireAllMechanisms: true,
       world: {
         width: 1800,
@@ -967,15 +967,14 @@
           { x: 1540, y: 162, radius: 175 }
         ]
       },
-      // Cyclic floor fire traps across all islands (5 alternating vents — Phase 18!)
+      // Cyclic floor fire traps flanking the Central Furnace Gate sanctuary
       fireTraps: [
         { id: "f-fire-w", x: 210, y: 856, w: 62, height: 120, idleTime: 1.5, warnTime: 0.65, activeTime: 1.15, phaseOffset: 0 },
-        { id: "f-fire-c1", x: 768, y: 824, w: 48, height: 108, idleTime: 1.6, warnTime: 0.65, activeTime: 1.1, phaseOffset: 0.2 },
-        { id: "f-fire-c", x: 874, y: 824, w: 52, height: 116, idleTime: 1.55, warnTime: 0.65, activeTime: 1.1, phaseOffset: 1.2 },
-        { id: "f-fire-c2", x: 984, y: 824, w: 48, height: 108, idleTime: 1.6, warnTime: 0.65, activeTime: 1.1, phaseOffset: 2.1 },
+        { id: "f-fire-c1", x: 768, y: 824, w: 48, height: 108, idleTime: 1.65, warnTime: 0.65, activeTime: 1.05, phaseOffset: 0.2 },
+        { id: "f-fire-c2", x: 984, y: 824, w: 48, height: 108, idleTime: 1.65, warnTime: 0.65, activeTime: 1.05, phaseOffset: 1.5 },
         { id: "f-fire-e", x: 1412, y: 856, w: 62, height: 120, idleTime: 1.5, warnTime: 0.65, activeTime: 1.15, phaseOffset: 1.7 }
       ],
-      // Moving mechanical hazard pistons & center sliding ram
+      // Moving mechanical hazard pistons & timed ram in front of the Furnace Gate
       movingObstacles: [
         {
           id: "f-obs-west",
@@ -990,10 +989,10 @@
           id: "f-obs-ram",
           label: "Hazard Ram",
           x: 864,
-          y: 720,
+          y: 762,
           w: 72,
-          h: 46,
-          motion: { axis: "x", range: 96, speed: 1.3, phase: 0.5 }
+          h: 40,
+          motion: { axis: "x", range: 86, speed: 1.25, phase: 0.5 }
         },
         {
           id: "f-obs-east",
@@ -1016,9 +1015,8 @@
         { id: "f-west-bridge-plat", label: "Laser Bridge W", x: 460, y: 838, w: 300, h: 14, type: "inactiveBridge", style: "laserBridge" },
         { id: "f-east-bridge-plat", label: "Laser Bridge E", x: 1040, y: 838, w: 300, h: 14, type: "inactiveBridge", style: "laserBridge" },
 
-        // --- Solid anvil & coal obstacle blocks ---
+        // --- Solid anvil obstacle block (center lane cleared for Central Furnace Gate!) ---
         { id: "f-anvil-block", label: "Anvil Block", x: 104, y: 774, w: 84, h: 82, type: "solid", style: "anvilBlock" },
-        { id: "f-center-crate", label: "Coal Crate", x: 862, y: 766, w: 76, h: 58, type: "solid", style: "crate" },
 
         // --- Moving Lava Ferries & Vertical Forge Lift ---
         { id: "f-west-ferry", label: "Lava Ferry W", x: 551, y: 742, w: 118, h: 18, type: "oneWay", style: "moving", motion: { axis: "x", range: 82, speed: 1.12, phase: 0 } },
@@ -1035,9 +1033,9 @@
         { id: "f-west-baffle", label: "Steel Baffle", x: 540, y: 220, w: 36, h: 196, type: "solid", style: "baffle" },
         { id: "f-east-baffle", label: "Steel Baffle", x: 1224, y: 220, w: 36, h: 196, type: "solid", style: "baffle" },
 
-        // --- Final Vault Gate guarding the Grand Exit Door ---
-        { id: "f-exit-lintel", label: "Exit Lintel", x: 1562, y: 654, w: 36, h: 68, type: "solid", style: "wall" },
-        { id: "f-exit-gate", label: "Final Gate", x: 1562, y: 722, w: 36, h: 134, type: "solid", style: "gearGate", linkedTargetId: "f-target-3", accent: "#c77dff" }
+        // --- Inner vault gate on East island ---
+        { id: "f-exit-lintel", label: "Vault Lintel", x: 1562, y: 654, w: 36, h: 68, type: "solid", style: "wall" },
+        { id: "f-exit-gate", label: "Vault Gate", x: 1562, y: 722, w: 36, h: 134, type: "solid", style: "gearGate", linkedTargetId: "f-target-4", accent: "#7ef9ee" }
       ],
       theodolite: {
         id: "f-t1",
@@ -1270,12 +1268,26 @@
             conduit: [
               { x: 1190, y: 318 },
               { x: 1190, y: 424 },
+              { x: 900, y: 424 },
+              { x: 900, y: 678 }
+            ],
+            extraConduit: [
+              { x: 1190, y: 424 },
               { x: 1580, y: 424 },
               { x: 1580, y: 654 }
             ]
           }
         ],
-        exit: { x: 1622, y: 722, w: 90, h: 134 }
+        // Grand Central Furnace Gate — opens only after ALL 4 steps, gears & bridges activate!
+        exit: {
+          x: 846,
+          y: 678,
+          w: 108,
+          h: 146,
+          isFurnace: true,
+          lockedLabel: "FURNACE GATE",
+          openLabel: "FURNACE OPEN"
+        }
       },
       players: [
         { ...PLAYER_TEMPLATES.p1, startX: 138, startY: 774, facing: 1 },
