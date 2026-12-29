@@ -1,5 +1,5 @@
 /**
- * Ember Theodolite — Level 1 · Phase 2: Player Movement & Platforms
+ * Ember Theodolite — Level 1 · Phase 3: Theodolite Mechanism
  * Main bootstrap & game loop.
  */
 (function () {
@@ -10,6 +10,7 @@
     InputManager,
     BlacksmithBackground,
     drawPlatforms,
+    Theodolite,
     createPlayers,
     drawSetupOverlay
   } = window.EmberGame;
@@ -17,6 +18,7 @@
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
 
+  const toggleLaserBtn = document.getElementById("toggleLaserBtn");
   const toggleGridBtn = document.getElementById("toggleGridBtn");
   const resetBtn = document.getElementById("resetBtn");
   const toggleGuideBtn = document.getElementById("toggleGuideBtn");
@@ -25,7 +27,13 @@
   const p1StartLabel = document.getElementById("p1StartLabel");
   const p2StartLabel = document.getElementById("p2StartLabel");
 
-  // Populate starting coordinates in the Basics Guide card from config
+  // Theodolite live telemetry elements
+  const laserDotEl = document.getElementById("laserDot");
+  const angleReadoutEl = document.getElementById("angleReadout");
+  const dirReadoutEl = document.getElementById("dirReadout");
+  const hitReadoutEl = document.getElementById("hitReadout");
+
+  // Populate starting coordinates in the Guide card from config
   if (p1StartLabel && config.players[0]) {
     p1StartLabel.textContent = `(${config.players[0].startX}, ${config.players[0].startY})`;
   }
@@ -43,9 +51,19 @@
   resizeCanvas();
   window.addEventListener("resize", resizeCanvas);
 
+  // Convert pointer event into logical 1280x720 world coordinates
+  function pointerToWorld(event) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * config.world.width,
+      y: ((event.clientY - rect.top) / rect.height) * config.world.height
+    };
+  }
+
   // Initialize core game systems
   const input = new InputManager();
   const background = new BlacksmithBackground(config);
+  const theodolite = new Theodolite(config.theodolite);
   const players = createPlayers(config);
   const platforms = config.platforms;
 
@@ -57,7 +75,29 @@
   function syncHudState() {
     toggleGridBtn.classList.toggle("active", state.showGrid);
     toggleGuideBtn.classList.toggle("active", state.showGuide);
+    if (toggleLaserBtn) {
+      toggleLaserBtn.classList.toggle("active", theodolite.laserOn);
+    }
     basicsCard.hidden = !state.showGuide;
+  }
+
+  function updateTheodoliteReadout() {
+    const t = theodolite.getTelemetry();
+    if (laserDotEl) {
+      laserDotEl.classList.toggle("off", !t.laserOn);
+    }
+    if (toggleLaserBtn) {
+      toggleLaserBtn.classList.toggle("active", t.laserOn);
+    }
+    if (angleReadoutEl) {
+      angleReadoutEl.textContent = `${t.angleDeg.toFixed(1)}° ${t.cardinal}`;
+    }
+    if (dirReadoutEl) {
+      dirReadoutEl.textContent = `(${t.dirX.toFixed(2)}, ${t.dirY.toFixed(2)})`;
+    }
+    if (hitReadoutEl) {
+      hitReadoutEl.textContent = t.laserOn ? `${t.target} · ${t.distance}px` : "OFF";
+    }
   }
 
   function toggleGrid() {
@@ -70,18 +110,46 @@
     syncHudState();
   }
 
-  function resetPlayers() {
+  function resetScene() {
     players.forEach((player) => player.resetToStart());
+    theodolite.reset();
+    syncHudState();
   }
 
+  // Pointer aiming: click or drag anywhere on the canvas to aim the laser
+  let isAiming = false;
+  canvas.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    isAiming = true;
+    canvas.setPointerCapture(event.pointerId);
+    const pt = pointerToWorld(event);
+    theodolite.aimAt(pt.x, pt.y);
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    if (!isAiming) return;
+    const pt = pointerToWorld(event);
+    theodolite.aimAt(pt.x, pt.y);
+  });
+  const stopAiming = () => {
+    isAiming = false;
+  };
+  canvas.addEventListener("pointerup", stopAiming);
+  canvas.addEventListener("pointercancel", stopAiming);
+
   // Wire HUD buttons
+  if (toggleLaserBtn) {
+    toggleLaserBtn.addEventListener("click", () => {
+      theodolite.toggleLaser();
+      syncHudState();
+    });
+  }
   toggleGridBtn.addEventListener("click", toggleGrid);
   toggleGuideBtn.addEventListener("click", toggleGuide);
   closeGuideBtn.addEventListener("click", () => {
     state.showGuide = false;
     syncHudState();
   });
-  resetBtn.addEventListener("click", resetPlayers);
+  resetBtn.addEventListener("click", resetScene);
   syncHudState();
 
   // Main update / render loop
@@ -94,7 +162,7 @@
 
     // Hotkeys
     if (input.wasPressed("KeyG")) toggleGrid();
-    if (input.wasPressed("KeyR")) resetPlayers();
+    if (input.wasPressed("KeyR")) resetScene();
     if (input.wasPressed("KeyH")) toggleGuide();
 
     // Update systems
@@ -102,6 +170,7 @@
     for (let i = 0; i < players.length; i += 1) {
       players[i].update(dt, input, config.world, config.physics, platforms);
     }
+    theodolite.update(dt, input, config.world, platforms, players);
 
     // Clear & draw scene in clean painter's order
     ctx.clearRect(0, 0, config.world.width, config.world.height);
@@ -115,19 +184,26 @@
       players[i].drawSpawnPad(ctx, background.time, state.showGrid);
     }
 
+    // Draw theodolite tripod behind characters, laser beam clearly visible across room
+    theodolite.drawInstrument(ctx);
+
     // Draw both players with platform-aware shadows
     for (let i = 0; i < players.length; i += 1) {
       players[i].draw(ctx, config.world.floorY, platforms);
     }
+
+    // Draw laser direction beam on top so direction chevrons & angle remain crisp
+    theodolite.drawLaser(ctx);
 
     // Subtle atmospheric vignette
     background.drawVignette(ctx);
 
     // Optional Setup & Collision Overlay
     if (state.showGrid) {
-      drawSetupOverlay(ctx, config.world, platforms, players);
+      drawSetupOverlay(ctx, config.world, platforms, players, theodolite);
     }
 
+    updateTheodoliteReadout();
     input.endFrame();
     window.requestAnimationFrame(frame);
   }

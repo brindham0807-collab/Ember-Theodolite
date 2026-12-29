@@ -10,7 +10,7 @@
 (function () {
   "use strict";
 
-  function drawSetupOverlay(ctx, world, platforms, players) {
+  function drawSetupOverlay(ctx, world, platforms, players, theodolite) {
     const { width, height, floorY, leftWall, rightWall, gridSize } = world;
 
     ctx.save();
@@ -144,6 +144,50 @@
         "center"
       );
     });
+
+    // Theodolite pivot, unit direction vector & raycast hit readout
+    if (theodolite) {
+      const r = theodolite.ray;
+      ctx.strokeStyle = "#f2c96b";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(theodolite.pivotX, theodolite.pivotY, 6, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Drawn unit-vector indicator scaled up for readability (80px = length 1.0)
+      const vecLen = 80;
+      const vxEnd = theodolite.pivotX + r.dx * vecLen;
+      const vyEnd = theodolite.pivotY + r.dy * vecLen;
+      ctx.strokeStyle = "#4ecdc4";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(theodolite.pivotX, theodolite.pivotY);
+      ctx.lineTo(vxEnd, vyEnd);
+      ctx.stroke();
+
+      const t = theodolite.getTelemetry();
+      drawTag(
+        ctx,
+        theodolite.pivotX,
+        theodolite.pivotY - 98,
+        `PIVOT (${theodolite.pivotX},${theodolite.pivotY}) | dir(${t.dirX.toFixed(2)}, ${t.dirY.toFixed(2)})`,
+        "#4ecdc4",
+        "center"
+      );
+
+      if (theodolite.laserOn) {
+        const hitX = Math.max(88, Math.min(width - 110, r.endX));
+        const hitY = Math.max(84, Math.min(height - 54, r.endY - 26));
+        drawTag(
+          ctx,
+          hitX,
+          hitY,
+          `HIT ${r.target} (${Math.round(r.endX)},${Math.round(r.endY)}) · ${t.distance}px`,
+          "#4ecdc4",
+          "center"
+        );
+      }
+    }
 
     ctx.restore();
   }

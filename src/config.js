@@ -1,9 +1,9 @@
 /**
- * Ember Theodolite — Level 1 · Phase 2: Player Movement & Platforms
+ * Ember Theodolite — Level 1 · Phase 3: Theodolite Mechanism
  * Central configuration file.
  *
  * BEGINNER TIP:
- * Adjust movement feel, jump height, coyote time, or platform coordinates here
+ * Adjust movement feel, platform coordinates, or theodolite aiming defaults here
  * to see how each number changes the game immediately.
  */
 (function () {
@@ -112,6 +112,28 @@
         style: "timber"
       }
     ],
+
+    // Theodolite sighting instrument mounted on the Center Bridge
+    theodolite: {
+      baseX: 640,          // Tripod feet center X (centered on Center Bridge)
+      baseY: 392,          // Matches Center Bridge top surface (y = 392)
+      pivotHeight: 56,     // Optical pivot height above bridge surface (pivotY = 336)
+      lensOffset: 34,      // Distance from pivot to telescope objective lens
+      defaultAngleDeg: 204,// Math angle: 0° right, 90° up, 180° left, 270° down
+      rotateSpeedDeg: 82,  // Keyboard rotation speed (degrees / second)
+      fineMultiplier: 0.25,// Shift + Q/E precision aiming multiplier
+      laserOn: true,
+      maxRange: 1600,
+      ceilingY: 64,        // Underside of main timber ceiling beam
+      color: "#4ecdc4",    // High-contrast teal-cyan surveying laser
+      coreColor: "#eaffff",
+      controls: {
+        rotateCCW: ["KeyQ"],
+        rotateCW: ["KeyE"],
+        fine: ["ShiftLeft", "ShiftRight"],
+        toggleLaser: ["KeyF"]
+      }
+    },
 
     // Players & their starting positions (feet sit directly on floorY)
     players: [
