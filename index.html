@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ember Theodolite — Level 1 · Phase 4: First Puzzle</title>
+  <title>Ember Theodolite — Level 2 · Phase 5: Grand Foundry Hall</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -12,16 +12,24 @@
     <div class="canvas-frame" id="canvasFrame">
       <canvas
         id="gameCanvas"
-        width="1280"
-        height="720"
-        aria-label="Ember Theodolite 2D blacksmith workshop game canvas"
+        width="1600"
+        height="900"
+        aria-label="Ember Theodolite 2D foundry puzzle canvas"
       ></canvas>
 
       <!-- Minimal HUD Overlay -->
       <header class="hud-top">
-        <div class="title-badge">
-          <div class="title-kicker">LEVEL 1 · BEGINNER · PHASE 4</div>
-          <h1>Ember Theodolite</h1>
+        <div class="hud-left">
+          <div class="title-badge">
+            <div class="title-kicker" id="levelSubtitle">LEVEL 2 · PHASE 5</div>
+            <h1>Ember Theodolite</h1>
+          </div>
+
+          <!-- Level Switcher -->
+          <div class="level-switcher" role="group" aria-label="Select level">
+            <button type="button" class="lvl-btn" data-level="1" title="Level 1: Blacksmith Workshop (1)">L1</button>
+            <button type="button" class="lvl-btn active" data-level="2" title="Level 2: Grand Foundry Hall (2)">L2</button>
+          </div>
         </div>
 
         <!-- Live Theodolite Laser Direction Readout -->
@@ -29,17 +37,17 @@
           <span class="laser-dot" id="laserDot" aria-hidden="true"></span>
           <div class="tele-group">
             <span class="tele-label">Angle</span>
-            <code id="angleReadout">204.0° SW</code>
+            <code id="angleReadout">90.0° N</code>
           </div>
           <span class="tele-sep" aria-hidden="true">|</span>
           <div class="tele-group">
             <span class="tele-label">Dir</span>
-            <code id="dirReadout">(-0.91, -0.41)</code>
+            <code id="dirReadout">(0.00, 1.00)</code>
           </div>
           <span class="tele-sep" aria-hidden="true">|</span>
           <div class="tele-group">
-            <span class="tele-label">Target</span>
-            <code id="hitReadout">FLOOR · 580px</code>
+            <span class="tele-label">Hit</span>
+            <code id="hitReadout">CEILING · 350px</code>
           </div>
         </div>
 
@@ -56,40 +64,40 @@
             <span class="btn-key">R</span>
             <span>Reset</span>
           </button>
-          <button type="button" id="toggleGuideBtn" class="hud-btn" title="Toggle Phase 4 guide (H)">
+          <button type="button" id="toggleGuideBtn" class="hud-btn" title="Toggle level guide (H)">
             <span class="btn-key">H</span>
             <span>Guide</span>
           </button>
         </nav>
       </header>
 
-      <!-- Collapsible Learn-the-Basics Phase 4 Card -->
-      <aside class="basics-card" id="basicsCard" hidden aria-label="Phase 4 learning guide">
+      <!-- Collapsible Learn-the-Basics Guide Card -->
+      <aside class="basics-card" id="basicsCard" hidden aria-label="Level learning guide">
         <div class="basics-header">
-          <h2>Phase 4: First Puzzle</h2>
+          <h2 id="guideTitle">Level 2: Grand Foundry Hall</h2>
           <button type="button" id="closeGuideBtn" class="close-btn" aria-label="Close guide">&times;</button>
         </div>
-        <p class="basics-subtitle">How to solve Level 1:</p>
+        <p class="basics-subtitle">Room size: <code id="guideWorldLabel">1600×900</code> &middot; Goal: <strong id="guideTargetsLabel">2 Prism Targets (A &amp; B)</strong></p>
         <ul class="checklist">
           <li>
             <span class="check-dot" aria-hidden="true">1</span>
             <div>
-              <strong>Aim at the Prism Target</strong>
-              <small>Rotate the theodolite (<code>Q</code>/<code>E</code> or click/drag) until the laser hits the glowing brass <strong>TARGET</strong> on the upper-right wall (~<code>10.3° E</code>).</small>
+              <strong>Large Blacksmith Foundry</strong>
+              <small>Twin blast furnaces, divider brick walls, suspended iron baffles, anvil &amp; ingot obstacles, plus multi-tier catwalks.</small>
             </div>
           </li>
           <li>
             <span class="check-dot" aria-hidden="true">2</span>
             <div>
-              <strong>Charge &amp; Unlock the Exit</strong>
-              <small>Hold the beam on target briefly (<code>0.55s</code>) to fill the charge ring, power the conduit pipe &amp; slide open the <strong>Exit Door</strong>.</small>
+              <strong>Power Both Laser Targets</strong>
+              <small>Rotate the central theodolite (<code>Q</code>/<code>E</code> or drag) to hit <strong>TARGET A</strong> (West) and <strong>TARGET B</strong> (East). Each latches active once charged.</small>
             </div>
           </li>
           <li>
             <span class="check-dot" aria-hidden="true">3</span>
             <div>
-              <strong>Step Through the Exit</strong>
-              <small>Walk either <strong>P1 Ember</strong> or <strong>P2 Theodolite</strong> into the glowing open doorway to finish Level 1! (<code>R</code> replays.)</small>
+              <strong>Unlock &amp; Reach the Exit</strong>
+              <small>Both conduit pipes light up the vault door locks (<code>2/2</code>). Climb the catwalks &amp; step inside to win!</small>
             </div>
           </li>
         </ul>
@@ -97,22 +105,25 @@
           <div>
             <span class="swatch p1"></span>
             <span>P1 Start:</span>
-            <code id="p1StartLabel">(250, 586)</code>
+            <code id="p1StartLabel">(205, 768)</code>
           </div>
           <div>
             <span class="swatch p2"></span>
             <span>P2 Start:</span>
-            <code id="p2StartLabel">(1030, 586)</code>
+            <code id="p2StartLabel">(1300, 768)</code>
           </div>
         </div>
       </aside>
 
-      <!-- Level 1 Complete Banner -->
+      <!-- Level Complete Banner -->
       <section class="win-banner" id="winBanner" hidden aria-live="polite">
-        <div class="win-kicker">PUZZLE SOLVED · EXIT REACHED</div>
-        <h2>Level 1 Complete!</h2>
-        <p><span id="winPlayer">P2 · Theodolite</span> escaped through the unlocked workshop door.</p>
-        <button type="button" id="playAgainBtn" class="win-btn">Play Again <span class="btn-key">R</span></button>
+        <div class="win-kicker">ALL TARGETS ACTIVE · EXIT REACHED</div>
+        <h2 id="winTitle">Level 2 Complete!</h2>
+        <p><span id="winPlayer">P2 · Theodolite</span> escaped through the unlocked foundry door.</p>
+        <div class="win-actions">
+          <button type="button" id="nextLevelBtn" class="win-btn primary" hidden>Next Level &rarr;</button>
+          <button type="button" id="playAgainBtn" class="win-btn">Play Again <span class="btn-key">R</span></button>
+        </div>
       </section>
 
       <!-- Subtle bottom control legend -->
@@ -132,18 +143,18 @@
         <div class="control-pill">
           <span class="swatch laser"></span>
           <strong>Aim</strong>
-          <kbd>Q</kbd><kbd>E</kbd> / drag &middot; hit <strong>TARGET</strong> &rarr; exit opens
+          <kbd>Q</kbd><kbd>E</kbd> / drag &middot; light both targets
         </div>
         <div class="control-pill divider" aria-hidden="true">&bull;</div>
         <div class="control-pill muted">
-          <kbd>F</kbd> <kbd>G</kbd> <kbd>R</kbd> <kbd>H</kbd>
+          <kbd>1</kbd><kbd>2</kbd> lvl &middot; <kbd>F</kbd> <kbd>G</kbd> <kbd>R</kbd> <kbd>H</kbd>
         </div>
       </footer>
     </div>
   </main>
 
   <!-- Classic ordered scripts so index.html works via both file:// and HTTP servers -->
-  <script src="src/config.js"></script>
+  <script src="src/levels.js"></script>
   <script src="src/input.js"></script>
   <script src="src/background.js"></script>
   <script src="src/platforms.js"></script>

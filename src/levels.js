@@ -1,0 +1,287 @@
+/**
+ * Ember Theodolite — Level Definitions
+ *
+ * Central catalog for all playable levels:
+ *   - Level 1: Blacksmith Workshop (1280x720) — 1 Laser Target (Phases 1–4)
+ *   - Level 2: Grand Foundry Hall  (1600x900) — 2 Laser Targets, Walls & Obstacles (Phase 5)
+ *
+ * Both levels use an exact 16:9 aspect ratio so the entire room, both players,
+ * the theodolite, all laser targets, and the exit door stay visible at once.
+ */
+(function () {
+  "use strict";
+
+  const SHARED_PHYSICS = {
+    gravity: 1600,
+    maxFallSpeed: 880,
+    moveSpeed: 320,
+    groundAccel: 2650,
+    turnBoost: 1.85,
+    groundFriction: 2300,
+    airAccel: 1750,
+    airDrag: 420,
+    jumpVelocity: 640,        // ~128px max jump height
+    jumpCutMultiplier: 0.52,
+    coyoteTime: 0.11,
+    jumpBufferTime: 0.12,
+    dropThroughTime: 0.22
+  };
+
+  const PLAYER_TEMPLATES = {
+    p1: {
+      id: "p1",
+      code: "P1",
+      name: "Ember",
+      role: "Apprentice",
+      width: 46,
+      height: 88,
+      palette: {
+        primary: "#d96236",
+        secondary: "#6e4228",
+        accent: "#ff9b42",
+        trim: "#f2c96b",
+        skin: "#f1c49d",
+        hair: "#3c2318",
+        boots: "#271b16"
+      },
+      controls: {
+        left: ["KeyA"],
+        right: ["KeyD"],
+        jump: ["KeyW", "Space"],
+        down: ["KeyS"]
+      }
+    },
+    p2: {
+      id: "p2",
+      code: "P2",
+      name: "Theodolite",
+      role: "Surveyor",
+      width: 46,
+      height: 90,
+      palette: {
+        primary: "#2f6b73",
+        secondary: "#47352a",
+        accent: "#4ecdc4",
+        trim: "#e6b95c",
+        skin: "#ecc29c",
+        hair: "#2d303c",
+        boots: "#1f1d22"
+      },
+      controls: {
+        left: ["ArrowLeft"],
+        right: ["ArrowRight"],
+        jump: ["ArrowUp"],
+        down: ["ArrowDown"]
+      }
+    }
+  };
+
+  const LEVELS = [
+    // =========================================================================
+    // LEVEL 1 — Blacksmith Workshop (1280×720, 1 Laser Target)
+    // =========================================================================
+    {
+      id: 1,
+      shortName: "L1",
+      title: "Blacksmith Workshop",
+      subtitle: "LEVEL 1 · BEGINNER",
+      theme: "workshop",
+      world: {
+        width: 1280,
+        height: 720,
+        floorY: 586,
+        leftWall: 56,
+        rightWall: 1224,
+        ceilingY: 64,
+        gridSize: 80
+      },
+      physics: SHARED_PHYSICS,
+      background: {
+        forgeGlow: { x: 215, y: 405, radius: 290 },
+        emberOrigin: { x: 215, y: 430, spreadX: 90 },
+        lanterns: [
+          { x: 492, y: 142, radius: 165 },
+          { x: 932, y: 142, radius: 165 }
+        ]
+      },
+      platforms: [
+        { id: "supply-crate", label: "Supply Crate", x: 606, y: 536, w: 68, h: 50, type: "solid", style: "crate" },
+        { id: "forge-ledge", label: "Iron Ledge", x: 290, y: 482, w: 158, h: 18, type: "oneWay", style: "iron" },
+        { id: "workbench-deck", label: "Workbench", x: 822, y: 486, w: 290, h: 18, type: "oneWay", style: "workbench" },
+        { id: "center-bridge", label: "Center Bridge", x: 526, y: 392, w: 228, h: 20, type: "oneWay", style: "timber" },
+        { id: "left-gallery", label: "West Gallery", x: 168, y: 306, w: 236, h: 20, type: "oneWay", style: "iron" },
+        { id: "right-gallery", label: "East Gallery", x: 876, y: 306, w: 236, h: 20, type: "oneWay", style: "timber" }
+      ],
+      theodolite: {
+        baseX: 640,
+        baseY: 392,
+        pivotHeight: 56,
+        lensOffset: 34,
+        defaultAngleDeg: 204,
+        rotateSpeedDeg: 82,
+        fineMultiplier: 0.25,
+        laserOn: true,
+        maxRange: 1600,
+        ceilingY: 64,
+        color: "#4ecdc4",
+        coreColor: "#eaffff",
+        controls: {
+          rotateCCW: ["KeyQ"],
+          rotateCW: ["KeyE"],
+          fine: ["ShiftLeft", "ShiftRight"],
+          toggleLaser: ["KeyF"]
+        }
+      },
+      puzzle: {
+        targets: [
+          {
+            id: "target-a",
+            label: "TARGET",
+            x: 1168,
+            y: 240,
+            radius: 26,
+            chargeTime: 0.55,
+            conduit: [
+              { x: 1168, y: 266 },
+              { x: 1168, y: 382 },
+              { x: 1176, y: 382 },
+              { x: 1176, y: 464 }
+            ]
+          }
+        ],
+        exit: { x: 1138, y: 464, w: 76, h: 122 }
+      },
+      players: [
+        { ...PLAYER_TEMPLATES.p1, startX: 250, startY: 586, facing: 1 },
+        { ...PLAYER_TEMPLATES.p2, startX: 1030, startY: 586, facing: -1 }
+      ]
+    },
+
+    // =========================================================================
+    // LEVEL 2 — Grand Foundry Hall (1600×900, Walls, Obstacles & 2 Laser Targets)
+    // =========================================================================
+    {
+      id: 2,
+      shortName: "L2",
+      title: "Grand Foundry Hall",
+      subtitle: "LEVEL 2 · PHASE 5",
+      theme: "foundry",
+      world: {
+        width: 1600,
+        height: 900,
+        floorY: 768,
+        leftWall: 64,
+        rightWall: 1536,
+        ceilingY: 72,
+        gridSize: 100
+      },
+      physics: SHARED_PHYSICS,
+      background: {
+        forgeGlow: { x: 224, y: 585, radius: 340 },
+        eastForgeGlow: { x: 1376, y: 585, radius: 310 },
+        emberOrigin: { x: 224, y: 612, spreadX: 108 },
+        eastEmberOrigin: { x: 1376, y: 612, spreadX: 98 },
+        lanterns: [
+          { x: 356, y: 170, radius: 185 },
+          { x: 650, y: 160, radius: 175 },
+          { x: 950, y: 160, radius: 175 },
+          { x: 1244, y: 170, radius: 185 }
+        ]
+      },
+      platforms: [
+        // --- Solid floor divider walls (split the lower hall into 3 bays) ---
+        { id: "west-divider", label: "West Wall", x: 420, y: 568, w: 36, h: 200, type: "solid", style: "wall" },
+        { id: "east-divider", label: "East Wall", x: 1144, y: 568, w: 36, h: 200, type: "solid", style: "wall" },
+
+        // --- Suspended upper baffles (block high stray beams, clear line below to targets!) ---
+        { id: "west-baffle", label: "Iron Baffle", x: 492, y: 248, w: 34, h: 124, type: "solid", style: "baffle" },
+        { id: "east-baffle", label: "Iron Baffle", x: 1074, y: 248, w: 34, h: 124, type: "solid", style: "baffle" },
+
+        // --- Solid floor obstacles (full 4-sided collision) ---
+        { id: "anvil-block", label: "Anvil Block", x: 536, y: 682, w: 92, h: 86, type: "solid", style: "anvilBlock" },
+        { id: "center-crate", label: "Coal Crate", x: 762, y: 710, w: 76, h: 58, type: "solid", style: "crate" },
+        { id: "ingot-block", label: "Ingot Stack", x: 972, y: 682, w: 92, h: 86, type: "solid", style: "ingotBlock" },
+
+        // --- West Wing climbable catwalks ---
+        { id: "west-step", label: "West Step", x: 112, y: 668, w: 170, h: 20, type: "oneWay", style: "iron" },
+        { id: "west-catwalk", label: "West Catwalk", x: 242, y: 572, w: 168, h: 20, type: "oneWay", style: "timber" },
+        { id: "west-loft", label: "West Loft", x: 120, y: 476, w: 196, h: 20, type: "oneWay", style: "iron" },
+
+        // --- Central stepped scaffolding & elevated Theodolite Deck ---
+        { id: "west-center-ledge", label: "West Ledge", x: 512, y: 600, w: 152, h: 18, type: "oneWay", style: "iron" },
+        { id: "east-center-ledge", label: "East Ledge", x: 936, y: 600, w: 152, h: 18, type: "oneWay", style: "iron" },
+        { id: "center-deck", label: "Theodolite Deck", x: 688, y: 512, w: 224, h: 22, type: "oneWay", style: "timber" },
+
+        // --- East Wing climbable catwalks ---
+        { id: "east-step", label: "East Step", x: 1318, y: 668, w: 170, h: 20, type: "oneWay", style: "iron" },
+        { id: "east-catwalk", label: "East Catwalk", x: 1190, y: 572, w: 168, h: 20, type: "oneWay", style: "timber" },
+        { id: "east-loft", label: "East Loft", x: 1284, y: 476, w: 196, h: 20, type: "oneWay", style: "iron" }
+      ],
+      theodolite: {
+        baseX: 800,
+        baseY: 512,
+        pivotHeight: 56,     // Optical pivot at (800, 456)
+        lensOffset: 34,
+        defaultAngleDeg: 90, // Starts pointing straight up between Target A & Target B
+        rotateSpeedDeg: 86,
+        fineMultiplier: 0.25,
+        laserOn: true,
+        maxRange: 1900,
+        ceilingY: 72,
+        color: "#4ecdc4",
+        coreColor: "#eaffff",
+        controls: {
+          rotateCCW: ["KeyQ"],
+          rotateCW: ["KeyE"],
+          fine: ["ShiftLeft", "ShiftRight"],
+          toggleLaser: ["KeyF"]
+        }
+      },
+      puzzle: {
+        targets: [
+          {
+            id: "target-a",
+            label: "TARGET A",
+            x: 168,
+            y: 360,
+            radius: 28,
+            chargeTime: 0.55,
+            accent: "#ff9b42",
+            conduit: [
+              { x: 168, y: 388 },
+              { x: 168, y: 526 },
+              { x: 484, y: 526 },
+              { x: 484, y: 750 },
+              { x: 1456, y: 750 },
+              { x: 1456, y: 638 }
+            ]
+          },
+          {
+            id: "target-b",
+            label: "TARGET B",
+            x: 1432,
+            y: 360,
+            radius: 28,
+            chargeTime: 0.55,
+            accent: "#4ecdc4",
+            conduit: [
+              { x: 1432, y: 388 },
+              { x: 1432, y: 534 },
+              { x: 1482, y: 534 },
+              { x: 1482, y: 638 }
+            ]
+          }
+        ],
+        exit: { x: 1426, y: 638, w: 84, h: 130 }
+      },
+      players: [
+        { ...PLAYER_TEMPLATES.p1, startX: 205, startY: 768, facing: 1 },
+        { ...PLAYER_TEMPLATES.p2, startX: 1300, startY: 768, facing: -1 }
+      ]
+    }
+  ];
+
+  window.EmberGame = window.EmberGame || {};
+  window.EmberGame.levels = LEVELS;
+  window.EmberGame.config = LEVELS[0];
+})();

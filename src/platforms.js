@@ -1,43 +1,218 @@
 /**
- * Blacksmith Workshop Platforms Renderer
+ * Workshop & Foundry Platforms, Walls & Obstacles Renderer
  *
- * Draws elevated iron/timber catwalks, a subtle highlight on the aligned
- * drafting workbench, and the solid iron-banded supply crate on the floor.
+ * Supports:
+ *   - "iron"       — riveted wrought-iron catwalk with wall brackets
+ *   - "timber"     — heavy oak beam bridge with hanging iron tie-rods
+ *   - "workbench"  — crisp top highlight aligned with the Level 1 workbench
+ *   - "crate"      — solid iron-banded wooden supply crate
+ *   - "wall"       — solid coursed brick/stone divider wall with iron cap
+ *   - "baffle"     — suspended iron/slate ceiling baffle obstacle
+ *   - "anvilBlock" — solid oak-stump forging block with iron anvil on top
+ *   - "ingotBlock" — solid timber pallet stacked with bronze & iron ingots
  */
 (function () {
   "use strict";
 
-  function drawPlatforms(ctx, platforms, floorY) {
+  function drawPlatforms(ctx, platforms, floorY, ceilingY) {
+    const ceil = ceilingY || 64;
     for (let i = 0; i < platforms.length; i += 1) {
       const p = platforms[i];
-      if (p.style === "crate") {
-        drawSupplyCrate(ctx, p, floorY);
-      } else if (p.style === "workbench") {
-        drawWorkbenchDeckHighlight(ctx, p);
-      } else if (p.style === "iron") {
-        drawIronLedge(ctx, p);
-      } else {
-        drawTimberBridge(ctx, p);
+      switch (p.style) {
+        case "crate":
+          drawSupplyCrate(ctx, p, floorY);
+          break;
+        case "workbench":
+          drawWorkbenchDeckHighlight(ctx, p);
+          break;
+        case "wall":
+          drawBrickWall(ctx, p, floorY);
+          break;
+        case "baffle":
+          drawIronBaffle(ctx, p, ceil);
+          break;
+        case "anvilBlock":
+          drawAnvilBlock(ctx, p, floorY);
+          break;
+        case "ingotBlock":
+          drawIngotBlock(ctx, p, floorY);
+          break;
+        case "iron":
+          drawIronLedge(ctx, p);
+          break;
+        default:
+          drawTimberBridge(ctx, p, ceil);
+          break;
       }
     }
   }
 
+  function drawBrickWall(ctx, p, floorY) {
+    ctx.save();
+    // Base contact shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.36)";
+    ctx.fillRect(p.x - 4, floorY - 4, p.w + 8, 8);
+
+    // Stone masonry body
+    const g = ctx.createLinearGradient(p.x, p.y, p.x + p.w, p.y);
+    g.addColorStop(0, "#2d313d");
+    g.addColorStop(0.45, "#424655");
+    g.addColorStop(1, "#232630");
+    ctx.fillStyle = g;
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+
+    // Brick courses
+    ctx.strokeStyle = "rgba(15, 17, 24, 0.65)";
+    ctx.lineWidth = 1.6;
+    for (let y = p.y + 20; y < p.y + p.h; y += 20) {
+      ctx.beginPath();
+      ctx.moveTo(p.x, y);
+      ctx.lineTo(p.x + p.w, y);
+      ctx.stroke();
+    }
+
+    // Iron clamp bands
+    ctx.fillStyle = "#1b1f29";
+    ctx.fillRect(p.x - 2, p.y + 42, p.w + 4, 8);
+    ctx.fillRect(p.x - 2, p.y + p.h - 44, p.w + 4, 8);
+
+    // Top stone capstone
+    ctx.fillStyle = "#565d70";
+    ctx.fillRect(p.x - 4, p.y, p.w + 8, 12);
+    ctx.fillStyle = "rgba(255, 224, 180, 0.25)";
+    ctx.fillRect(p.x - 4, p.y, p.w + 8, 2.5);
+
+    ctx.strokeStyle = "#14171f";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(p.x, p.y, p.w, p.h);
+    ctx.restore();
+  }
+
+  function drawIronBaffle(ctx, p, ceilingY) {
+    ctx.save();
+    // Hanging iron chains from ceiling beam
+    ctx.strokeStyle = "#1b1f28";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(p.x + p.w * 0.5, ceilingY);
+    ctx.lineTo(p.x + p.w * 0.5, p.y + 4);
+    ctx.stroke();
+
+    // Heavy riveted iron plate
+    const g = ctx.createLinearGradient(p.x, p.y, p.x + p.w, p.y);
+    g.addColorStop(0, "#3b4252");
+    g.addColorStop(0.5, "#252b36");
+    g.addColorStop(1, "#181c24");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.roundRect(p.x, p.y, p.w, p.h, 4);
+    ctx.fill();
+    ctx.strokeStyle = "#11141a";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Brass warning band at bottom tip (shows laser-blocking face clearly)
+    ctx.fillStyle = "#c9973b";
+    ctx.fillRect(p.x + 2, p.y + p.h - 14, p.w - 4, 8);
+
+    // Side rivets
+    ctx.fillStyle = "#7c879c";
+    for (let y = p.y + 18; y < p.y + p.h - 22; y += 26) {
+      ctx.beginPath();
+      ctx.arc(p.x + p.w * 0.5, y, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawAnvilBlock(ctx, p, floorY) {
+    ctx.save();
+    ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+    ctx.beginPath();
+    ctx.ellipse(p.x + p.w / 2, floorY + 2, p.w * 0.58, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Oak stump lower block
+    const wood = ctx.createLinearGradient(p.x, p.y, p.x + p.w, p.y);
+    wood.addColorStop(0, "#5c3b24");
+    wood.addColorStop(0.5, "#472c1a");
+    wood.addColorStop(1, "#2f1c11");
+    ctx.fillStyle = wood;
+    ctx.fillRect(p.x + 6, p.y + 28, p.w - 12, p.h - 28);
+
+    // Iron bands around stump
+    ctx.fillStyle = "#222631";
+    ctx.fillRect(p.x + 4, p.y + 42, p.w - 8, 8);
+    ctx.fillRect(p.x + 4, p.y + p.h - 18, p.w - 8, 8);
+
+    // Forged steel anvil body filling top surface cleanly
+    const anvil = ctx.createLinearGradient(p.x, p.y, p.x, p.y + 30);
+    anvil.addColorStop(0, "#626d82");
+    anvil.addColorStop(0.4, "#363d4d");
+    anvil.addColorStop(1, "#212630");
+    ctx.fillStyle = anvil;
+    ctx.beginPath();
+    ctx.roundRect(p.x, p.y, p.w, 16, 3);
+    ctx.fill();
+    ctx.fillRect(p.x + 16, p.y + 14, p.w - 32, 16);
+
+    // Highlight top edge
+    ctx.fillStyle = "rgba(220, 232, 248, 0.35)";
+    ctx.fillRect(p.x + 3, p.y + 1, p.w - 6, 3);
+    ctx.strokeStyle = "#151921";
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(p.x, p.y, p.w, 16);
+    ctx.restore();
+  }
+
+  function drawIngotBlock(ctx, p, floorY) {
+    ctx.save();
+    ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+    ctx.beginPath();
+    ctx.ellipse(p.x + p.w / 2, floorY + 2, p.w * 0.58, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Heavy framed pallet crate base
+    const box = ctx.createLinearGradient(p.x, p.y + 16, p.x, p.y + p.h);
+    box.addColorStop(0, "#5c3c26");
+    box.addColorStop(1, "#332013");
+    ctx.fillStyle = box;
+    ctx.fillRect(p.x, p.y + 16, p.w, p.h - 16);
+    ctx.strokeStyle = "#222631";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(p.x + 2, p.y + 18, p.w - 4, p.h - 20);
+
+    // Stacked bronze & iron ingots along the top surface
+    const ingotW = (p.w - 8) / 3;
+    for (let i = 0; i < 3; i += 1) {
+      const ix = p.x + 4 + i * ingotW;
+      ctx.fillStyle = i === 1 ? "#94a0b5" : "#d4984a";
+      ctx.beginPath();
+      ctx.roundRect(ix + 1, p.y, ingotW - 2, 16, 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255, 244, 214, 0.36)";
+      ctx.fillRect(ix + 3, p.y + 1.5, ingotW - 6, 3);
+      ctx.strokeStyle = "#1c1815";
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(ix + 1, p.y, ingotW - 2, 16);
+    }
+
+    ctx.restore();
+  }
+
   function drawSupplyCrate(ctx, p, floorY) {
     ctx.save();
-    // Ground contact shadow
     ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
     ctx.beginPath();
     ctx.ellipse(p.x + p.w / 2, floorY + 2, p.w * 0.62, 7, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Wooden box body
     const wood = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
     wood.addColorStop(0, "#6d462b");
     wood.addColorStop(1, "#442a18");
     ctx.fillStyle = wood;
     ctx.fillRect(p.x, p.y, p.w, p.h);
 
-    // Diagonal brace slat
     ctx.strokeStyle = "#3a2314";
     ctx.lineWidth = 6;
     ctx.beginPath();
@@ -45,7 +220,6 @@
     ctx.lineTo(p.x + p.w - 10, p.y + 10);
     ctx.stroke();
 
-    // Horizontal plank seams
     ctx.strokeStyle = "rgba(24, 14, 8, 0.55)";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -55,33 +229,28 @@
     ctx.lineTo(p.x + p.w - 6, p.y + p.h * 0.68);
     ctx.stroke();
 
-    // Dark iron corner bands & brass rivets
     ctx.strokeStyle = "#222631";
     ctx.lineWidth = 5;
     ctx.strokeRect(p.x + 2.5, p.y + 2.5, p.w - 5, p.h - 5);
 
     ctx.fillStyle = "#c9973b";
-    const corners = [
+    [
       [p.x + 8, p.y + 8],
       [p.x + p.w - 8, p.y + 8],
       [p.x + 8, p.y + p.h - 8],
       [p.x + p.w - 8, p.y + p.h - 8]
-    ];
-    corners.forEach(([cx, cy]) => {
+    ].forEach(([cx, cy]) => {
       ctx.beginPath();
       ctx.arc(cx, cy, 2.2, 0, Math.PI * 2);
       ctx.fill();
     });
 
-    // Crisp top bevel highlight so players know it's standable
     ctx.fillStyle = "rgba(255, 226, 178, 0.32)";
     ctx.fillRect(p.x + 2, p.y, p.w - 4, 3);
     ctx.restore();
   }
 
   function drawWorkbenchDeckHighlight(ctx, p) {
-    // The workbench itself is already painted in background.js at exact matching coords;
-    // draw a crisp subtle edge glint & corner bolts so it reads as an active platform.
     ctx.save();
     ctx.fillStyle = "rgba(255, 226, 170, 0.22)";
     ctx.fillRect(p.x + 4, p.y, p.w - 8, 3);
@@ -96,12 +265,9 @@
 
   function drawIronLedge(ctx, p) {
     ctx.save();
-
-    // Soft cast shadow on wall below platform
     ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
     ctx.fillRect(p.x + 6, p.y + p.h, p.w - 12, 10);
 
-    // Wall bracket triangles underneath
     const brackets = [p.x + 22, p.x + p.w - 22];
     ctx.strokeStyle = "#1c202a";
     ctx.lineWidth = 5;
@@ -115,7 +281,6 @@
       ctx.stroke();
     });
 
-    // Main riveted iron beam
     const iron = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
     iron.addColorStop(0, "#4c5669");
     iron.addColorStop(0.35, "#323947");
@@ -125,50 +290,41 @@
     ctx.roundRect(p.x, p.y, p.w, p.h, 3);
     ctx.fill();
 
-    // Top warm ember/brass edge highlight for readability
     ctx.fillStyle = "rgba(255, 198, 130, 0.38)";
     ctx.fillRect(p.x + 2, p.y + 1, p.w - 4, 2.5);
 
-    // Dark outline
     ctx.strokeStyle = "#14171f";
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.roundRect(p.x, p.y, p.w, p.h, 3);
     ctx.stroke();
 
-    // Grate rivets along beam face
     ctx.fillStyle = "#8a97b0";
     for (let rx = p.x + 14; rx <= p.x + p.w - 14; rx += 28) {
       ctx.beginPath();
       ctx.arc(rx, p.y + p.h * 0.56, 2.1, 0, Math.PI * 2);
       ctx.fill();
     }
-
     ctx.restore();
   }
 
-  function drawTimberBridge(ctx, p) {
+  function drawTimberBridge(ctx, p, ceilingY) {
     ctx.save();
-
-    // Drop shadow underneath
     ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
     ctx.fillRect(p.x + 8, p.y + p.h, p.w - 16, 10);
 
-    // Hanging iron tie-rods up to the ceiling beam
     ctx.strokeStyle = "rgba(22, 26, 36, 0.78)";
     ctx.lineWidth = 3;
     const rodXs = [p.x + 24, p.x + p.w - 24];
     rodXs.forEach((rx) => {
       ctx.beginPath();
-      ctx.moveTo(rx, 64);
+      ctx.moveTo(rx, ceilingY);
       ctx.lineTo(rx, p.y + 2);
       ctx.stroke();
-      // Small brass collar clamp
       ctx.fillStyle = "#c9973b";
       ctx.fillRect(rx - 4, p.y - 3, 8, 5);
     });
 
-    // Heavy oak plank beam
     const oak = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
     oak.addColorStop(0, "#6e472c");
     oak.addColorStop(0.5, "#4f321e");
@@ -178,7 +334,6 @@
     ctx.roundRect(p.x, p.y, p.w, p.h, 3);
     ctx.fill();
 
-    // Plank notch divisions
     ctx.strokeStyle = "rgba(22, 13, 8, 0.55)";
     ctx.lineWidth = 1.5;
     for (let sx = p.x + 48; sx < p.x + p.w - 16; sx += 52) {
@@ -188,7 +343,6 @@
       ctx.stroke();
     }
 
-    // Iron end caps
     ctx.fillStyle = "#262b36";
     ctx.fillRect(p.x, p.y, 10, p.h);
     ctx.fillRect(p.x + p.w - 10, p.y, 10, p.h);
@@ -196,7 +350,6 @@
     ctx.fillRect(p.x + 3, p.y + p.h * 0.48 - 1.5, 4, 3);
     ctx.fillRect(p.x + p.w - 7, p.y + p.h * 0.48 - 1.5, 4, 3);
 
-    // Crisp top walking-surface highlight
     ctx.fillStyle = "rgba(255, 224, 178, 0.34)";
     ctx.fillRect(p.x + 2, p.y + 1, p.w - 4, 2.5);
 
@@ -205,7 +358,6 @@
     ctx.beginPath();
     ctx.roundRect(p.x, p.y, p.w, p.h, 3);
     ctx.stroke();
-
     ctx.restore();
   }
 

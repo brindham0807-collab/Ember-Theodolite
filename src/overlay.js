@@ -189,34 +189,41 @@
       }
     }
 
-    // Laser Target & Exit Door debug bounds
+    // Laser Targets & Exit Door debug bounds (supports 1 or 2+ targets)
     if (puzzle) {
-      const tgt = puzzle.target;
-      ctx.strokeStyle = puzzle.solved ? "#4ecdc4" : "#ffd166";
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([4, 3]);
-      ctx.beginPath();
-      ctx.arc(tgt.x, tgt.y, tgt.radius, 0, Math.PI * 2);
-      ctx.stroke();
+      const targets = puzzle.targets || [];
+      for (let i = 0; i < targets.length; i += 1) {
+        const tgt = targets[i];
+        ctx.strokeStyle = tgt.active ? tgt.accent : "#ffd166";
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.arc(tgt.x, tgt.y, tgt.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        drawTag(
+          ctx,
+          tgt.x,
+          tgt.y + tgt.radius + 10,
+          `${tgt.label} r=${tgt.radius} (${tgt.x},${tgt.y})`,
+          tgt.active ? tgt.accent : "#ffd166",
+          "center"
+        );
+      }
 
       const ex = puzzle.exit;
       ctx.strokeStyle = puzzle.solved ? "#4ecdc4" : "#ff8a3d";
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 3]);
       ctx.strokeRect(ex.x, ex.y, ex.w, ex.h);
       ctx.setLineDash([]);
 
       drawTag(
         ctx,
-        tgt.x,
-        tgt.y + tgt.radius + 10,
-        `TARGET r=${tgt.radius} (${tgt.x},${tgt.y})`,
-        puzzle.solved ? "#4ecdc4" : "#ffd166",
-        "center"
-      );
-      drawTag(
-        ctx,
         ex.x + ex.w / 2,
         ex.y - 62,
-        `EXIT · ${puzzle.solved ? "OPEN" : "LOCKED"}`,
+        `EXIT · ${puzzle.solved ? "OPEN" : `${puzzle.getActiveCount()}/${targets.length}`}`,
         puzzle.solved ? "#4ecdc4" : "#ff8a3d",
         "center"
       );

@@ -130,7 +130,8 @@
         ny: 0,
         distance: 0,
         target: "NONE",
-        hitTarget: false
+        hitTarget: false,
+        hitTargetId: null
       };
     }
 
@@ -174,7 +175,7 @@
       return "SE";
     }
 
-    update(dt, input, world, platforms, players, puzzleTarget) {
+    update(dt, input, world, platforms, players, puzzleTargets) {
       this.time += dt;
 
       // Toggle laser ON / OFF
@@ -208,10 +209,10 @@
       }
 
       // Compute raycast from the telescope objective lens
-      this.castRay(world, platforms, puzzleTarget);
+      this.castRay(world, platforms, puzzleTargets);
     }
 
-    castRay(world, platforms, puzzleTarget) {
+    castRay(world, platforms, puzzleTargets) {
       const { dx, dy } = this.getDirection();
       const ox = this.pivotX + dx * this.lensOffset;
       const oy = this.pivotY + dy * this.lensOffset;
@@ -221,6 +222,7 @@
       let bestNy = -dy;
       let bestTarget = "RANGE";
       let hitTarget = false;
+      let hitTargetId = null;
 
       // Room walls, ceiling & floor
       if (dx < -1e-8) {
@@ -259,7 +261,7 @@
         }
       }
 
-      // Solid platforms (e.g. Supply Crate) block the laser cleanly
+      // Solid platforms, divider walls, baffles & obstacles block the laser cleanly
       for (let i = 0; i < platforms.length; i += 1) {
         const plat = platforms[i];
         if (plat.type !== "solid") continue;
@@ -272,23 +274,22 @@
         }
       }
 
-      // Laser Target prism receptor check
-      if (puzzleTarget) {
-        const hit = intersectRayCircle(
-          ox,
-          oy,
-          dx,
-          dy,
-          puzzleTarget.x,
-          puzzleTarget.y,
-          puzzleTarget.radius
-        );
+      // Check all laser targets (supports 1 target in L1, 2+ in L2)
+      const targets = Array.isArray(puzzleTargets)
+        ? puzzleTargets
+        : puzzleTargets
+          ? [puzzleTargets]
+          : [];
+      for (let i = 0; i < targets.length; i += 1) {
+        const tgt = targets[i];
+        const hit = intersectRayCircle(ox, oy, dx, dy, tgt.x, tgt.y, tgt.radius);
         if (hit && hit.t >= 0 && hit.t < bestT) {
           bestT = hit.t;
           bestNx = hit.nx;
           bestNy = hit.ny;
-          bestTarget = "PRISM TARGET";
+          bestTarget = tgt.label.toUpperCase();
           hitTarget = true;
+          hitTargetId = tgt.id;
         }
       }
 
@@ -303,7 +304,8 @@
         ny: bestNy,
         distance: bestT,
         target: bestTarget,
-        hitTarget
+        hitTarget,
+        hitTargetId
       };
     }
 
