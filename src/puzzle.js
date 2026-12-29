@@ -16,8 +16,12 @@
     constructor(spec) {
       this.spec = spec;
       this.exit = spec.exit;
-      this.targets = (spec.targets || []).map((t) => ({
+      this.enforceSequence = Boolean(spec.enforceSequence);
+      this.targets = (spec.targets || []).map((t, idx) => ({
         ...t,
+        baseX: t.x,
+        baseY: t.y,
+        order: t.order !== undefined ? t.order : idx + 1,
         accent: t.accent || "#4ecdc4",
         charge: 0,
         isBeingHit: false,
@@ -25,21 +29,43 @@
       }));
 
       this.time = 0;
+      this.errorFlash = 0;
+      this.errorMessage = "";
       this.particles = [];
       this.reset();
     }
 
     reset() {
       this.targets.forEach((t) => {
+        t.x = t.baseX;
+        t.y = t.baseY;
         t.charge = 0;
         t.isBeingHit = false;
         t.active = false;
       });
+      this.nextOrder = 1;
       this.solved = false;
       this.doorOpen = 0;
       this.completed = false;
       this.completedBy = null;
+      this.errorFlash = 0;
+      this.errorMessage = "";
       this.particles.length = 0;
+    }
+
+    resetSequence(wrongTarget) {
+      this.targets.forEach((t) => {
+        t.charge = 0;
+        t.active = false;
+      });
+      this.nextOrder = 1;
+      this.solved = false;
+      this.errorFlash = 1.6;
+      this.errorMessage = `WRONG ORDER! RESET — HIT #1 FIRST`;
+      if (wrongTarget) {
+        this.spawnBurst(wrongTarget.x, wrongTarget.y, "#ff5c40", 22, 195);
+        this.spawnBurst(wrongTarget.x, wrongTarget.y, "#ffd166", 10, 140);
+      }
     }
 
     getActiveCount() {
@@ -69,6 +95,21 @@
 
     update(dt, theodolite, players) {
       this.time += dt;
+      if (this.errorFlash > 0) {
+        this.errorFlash = Math.max(0, this.errorFlash - dt);
+      }
+
+      // Move oscillating gear-node targets (e.g. Level 3's moving SEQ 2 gear!)
+      for (let i = 0; i < this.targets.length; i += 1) {
+        const t = this.targets[i];
+        if (!t.motion) continue;
+        const offset = Math.sin(this.time * t.motion.speed + (t.motion.phase || 0)) * t.motion.range;
+        if (t.motion.axis === "x") {
+          t.x = t.baseX + offset;
+        } else if (t.motion.axis === "y") {
+          t.y = t.baseY + offset;
+        }
+      }
 
       // Update spark particles
       for (let i = this.particles.length - 1; i >= 0; i -= 1) {
@@ -90,12 +131,22 @@
 
         if (!t.active) {
           if (t.isBeingHit) {
+            if (this.enforceSequence && !this.solved && t.order > this.nextOrder) {
+              if (this.errorFlash < 0.85) {
+                this.resetSequence(t);
+              }
+              break;
+            }
+
             t.charge = Math.min(1, t.charge + dt / t.chargeTime);
             if (Math.random() < dt * 18) {
               this.spawnBurst(t.x, t.y, t.accent, 1, 80);
             }
             if (t.charge >= 1) {
               t.active = true;
+              if (this.enforceSequence && t.order === this.nextOrder) {
+                this.nextOrder += 1;
+              }
               this.spawnBurst(t.x, t.y, t.accent, 18, 175);
               this.spawnBurst(t.x, t.y, "#f2c96b", 12, 130);
             }
@@ -103,6 +154,10 @@
             t.charge = Math.max(0, t.charge - dt * 0.85);
           }
         }
+      }
+
+      if (!this.solved && this.doorOpen > 0) {
+        this.doorOpen = Math.max(0, this.doorOpen - dt * 1.4);
       }
 
       // Unlock exit once ALL targets are active
@@ -154,6 +209,9 @@
     draw(ctx) {
       for (let i = 0; i < this.targets.length; i += 1) {
         const t = this.targets[i];
+        if (t.motion) {
+          this.drawMotionTrack(ctx, t);
+        }
         this.drawConduit(ctx, t, t.conduit);
         if (t.extraConduit) {
           this.drawConduit(ctx, t, t.extraConduit);
@@ -164,6 +222,51 @@
         this.drawTarget(ctx, this.targets[i]);
       }
       this.drawParticles(ctx);
+
+      if (this.errorFlash > 0) {
+        const alpha = Math.min(1, this.errorFlash);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = "800 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+        const tw = ctx.measureText(this.errorMessage).width + 26;
+        const cx = this.exit.x > 1300 ? 800 : 640;
+        const cy = 112;
+        ctx.fillStyle = "rgba(44, 14, 12, 0.92)";
+        ctx.strokeStyle = "#ff5c40";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(cx - tw / 2, cy - 16, tw, 32, 999);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#ffd8c7";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(this.errorMessage, cx, cy + 0.5);
+        ctx.restore();
+      }
+    }
+
+    drawMotionTrack(ctx, t) {
+      const m = t.motion;
+      ctx.save();
+      ctx.strokeStyle = "rgba(24, 28, 38, 0.9)";
+      ctx.lineWidth = 8;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      if (m.axis === "x") {
+        ctx.moveTo(t.baseX - m.range - 12, t.baseY);
+        ctx.lineTo(t.baseX + m.range + 12, t.baseY);
+      } else {
+        ctx.moveTo(t.baseX, t.baseY - m.range - 12);
+        ctx.lineTo(t.baseX, t.baseY + m.range + 12);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(242, 201, 107, 0.48)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
     }
 
     drawConduit(ctx, target, points) {
@@ -218,12 +321,19 @@
 
       ctx.save();
 
+      const isNext = this.enforceSequence && !t.active && t.order === this.nextOrder;
+      const isWrongFlash = this.errorFlash > 0.7 && !t.active;
+
       if (!t.active) {
         const auraR = radius + 12 + pulse * 8;
-        ctx.strokeStyle = t.isBeingHit
-          ? t.accent
-          : `rgba(255, 179, 71, ${0.3 + pulse * 0.35})`;
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = isWrongFlash
+          ? "rgba(255, 92, 64, 0.95)"
+          : t.isBeingHit
+            ? t.accent
+            : isNext
+              ? `rgba(255, 224, 102, ${0.55 + pulse * 0.4})`
+              : `rgba(255, 179, 71, ${0.22 + pulse * 0.25})`;
+        ctx.lineWidth = isNext ? 2.8 : 2;
         ctx.setLineDash([5, 5]);
         ctx.beginPath();
         ctx.arc(x, y, auraR, 0, Math.PI * 2);
@@ -297,12 +407,22 @@
         ctx.stroke();
       }
 
+      if (this.enforceSequence) {
+        ctx.fillStyle = t.active ? "#0d262b" : "#f4e9d6";
+        ctx.font = "800 18px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(t.order), x, y + 1);
+      }
+
       const label = t.active
         ? `${t.label} ✓`
         : t.isBeingHit
           ? `${t.label} ${Math.round(t.charge * 100)}%`
-          : t.label;
-      this.drawPill(ctx, x, y - radius - 22, label, t.active ? t.accent : "#f2c96b");
+          : isNext
+            ? `▶ ${t.label}`
+            : t.label;
+      this.drawPill(ctx, x, y - radius - 22, label, t.active ? t.accent : isNext ? "#ffd166" : "#b89f72");
 
       ctx.restore();
     }

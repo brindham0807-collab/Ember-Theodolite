@@ -171,6 +171,12 @@ body {
   background: rgba(78, 205, 196, 0.22);
 }
 
+.chain-step.error {
+  color: #ffd8c7;
+  border-color: #ff5c40;
+  background: rgba(255, 92, 64, 0.26);
+}
+
 .chain-arrow {
   color: rgba(217, 164, 65, 0.55);
 }

@@ -488,6 +488,8 @@
         { id: "v-mirror-1", label: "M1", x: 300, y: 444, angleDeg: 120, length: 90 },
         { id: "v-mirror-2", label: "M2", x: 1300, y: 444, angleDeg: 60, length: 90 }
       ],
+      // Connected 3-station meshing gear system (Phase 11):
+      // Activate gears strictly in sequence 1 → 2 (moving!) → 3!
       gearTrains: [
         {
           id: "v-west-train",
@@ -499,6 +501,18 @@
             { x: 300, y: 294, radius: 30, teeth: 14, color: "#d9923f", spokes: 5 },
             { x: 348, y: 326, radius: 24, teeth: 12, color: "#9da9be", spokes: 4 },
             { x: 398, y: 356, radius: 28, teeth: 12, color: "#d9a441", spokes: 5 }
+          ]
+        },
+        {
+          id: "v-center-train",
+          linkedTargetId: "v-target-seq2",
+          followTargetId: "v-target-seq2",
+          accent: "#ffd166",
+          speed: 2.2,
+          gears: [
+            { x: 752, y: 136, radius: 22, teeth: 10, color: "#d9a441", spokes: 4 },
+            { x: 800, y: 136, radius: 26, teeth: 12, color: "#ffd166", spokes: 4 },
+            { x: 848, y: 136, radius: 22, teeth: 10, color: "#a0aec4", spokes: 4 }
           ]
         },
         {
@@ -548,28 +562,53 @@
         }
       ],
       puzzle: {
+        enforceSequence: true,
         targets: [
           {
             id: "v-target-a",
-            label: "TARGET A",
+            order: 1,
+            label: "SEQ 1",
             x: 300,
             y: 224,
             radius: 26,
-            chargeTime: 0.55,
+            chargeTime: 0.5,
             accent: "#ff9b42",
             conduit: [
               { x: 300, y: 250 },
               { x: 300, y: 396 },
               { x: 1063, y: 396 }
+            ],
+            extraConduit: [
+              { x: 300, y: 198 },
+              { x: 300, y: 150 },
+              { x: 800, y: 150 },
+              { x: 800, y: 164 }
+            ]
+          },
+          {
+            id: "v-target-seq2",
+            order: 2,
+            label: "SEQ 2",
+            x: 800,
+            y: 192,
+            radius: 26,
+            chargeTime: 0.45,
+            accent: "#ffd166",
+            motion: { axis: "x", range: 52, speed: 0.9, phase: 0 },
+            conduit: [
+              { x: 800, y: 150 },
+              { x: 1300, y: 150 },
+              { x: 1300, y: 198 }
             ]
           },
           {
             id: "v-target-b",
-            label: "TARGET B",
+            order: 3,
+            label: "SEQ 3",
             x: 1300,
             y: 224,
             radius: 26,
-            chargeTime: 0.55,
+            chargeTime: 0.5,
             accent: "#4ecdc4",
             conduit: [
               { x: 1300, y: 250 },

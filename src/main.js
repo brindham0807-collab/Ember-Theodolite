@@ -162,7 +162,7 @@
 
     if (levelSubtitleEl) {
       levelSubtitleEl.textContent =
-        activeLevel.id === 3 ? "LEVEL 3 · PHASE 10" : activeLevel.subtitle;
+        activeLevel.id === 3 ? "LEVEL 3 · PHASE 11" : activeLevel.subtitle;
     }
     if (guideTitleEl) {
       if (activeLevel.id === 1) {
@@ -240,26 +240,27 @@
 
   function updatePuzzleChainHud() {
     if (!puzzleChainEl || puzzle.targets.length < 2) return;
-    const tA = puzzle.targets[0];
-    const tB = puzzle.targets[1];
 
-    if (stepAEl) {
-      stepAEl.classList.toggle("done", tA.active);
-      stepAEl.textContent = tA.active ? "1. M1 → A ✓" : "1. M1 → A";
+    // Build dynamic sequence steps for both 2-target (L2) and 3-target sequence (L3)
+    const parts = [];
+    for (let i = 0; i < puzzle.targets.length; i += 1) {
+      const t = puzzle.targets[i];
+      const isNext = puzzle.enforceSequence ? !t.active && t.order === puzzle.nextOrder : i === 0 ? !t.active : puzzle.targets[0].active && !t.active;
+      const cls =
+        puzzle.errorFlash > 0.7 && !t.active
+          ? "chain-step error"
+          : t.active
+            ? "chain-step done"
+            : isNext
+              ? "chain-step unlocked"
+              : "chain-step";
+      const icon = t.active ? " ✓" : !isNext && puzzle.enforceSequence ? " 🔒" : "";
+      parts.push(`<span class="${cls}">${t.label}${icon}</span>`);
+      parts.push(`<span class="chain-arrow" aria-hidden="true">&rarr;</span>`);
     }
-    if (stepBEl) {
-      stepBEl.classList.toggle("done", tB.active);
-      stepBEl.classList.toggle("unlocked", tA.active && !tB.active);
-      stepBEl.textContent = tB.active
-        ? "2. M2 → B ✓"
-        : tA.active
-          ? "2. M2 → B (OPEN)"
-          : "2. M2 → B 🔒";
-    }
-    if (stepExitEl) {
-      stepExitEl.classList.toggle("done", puzzle.solved);
-      stepExitEl.textContent = puzzle.solved ? "EXIT OPEN ✓" : "EXIT LOCKED";
-    }
+    const exitCls = puzzle.solved ? "chain-step done" : "chain-step";
+    parts.push(`<span class="${exitCls}">${puzzle.solved ? "EXIT OPEN ✓" : "EXIT LOCKED"}</span>`);
+    puzzleChainEl.innerHTML = parts.join("");
   }
 
   function handleLevelCompletion() {

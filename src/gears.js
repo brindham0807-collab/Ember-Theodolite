@@ -66,7 +66,8 @@
         accent: spec.accent || "#d9a441",
         speed: spec.speed || 1.75, // Driver rad/s at full spin
         winchAnchor: spec.winchAnchor || null,
-        gears,
+        followTargetId: spec.followTargetId || null,
+        gears: gears.map((g) => ({ ...g, baseX: g.x, baseY: g.y })),
         spin: 0,         // 0 = stopped, 1 = full speed
         active: false,
         driverAngle: 0,
@@ -133,6 +134,16 @@
           ? puzzle.targets.find((t) => t.id === train.linkedTargetId)
           : null;
 
+        // If attached to a moving gear node, shift the entire meshing cluster with it!
+        if (target && train.followTargetId && target.id === train.followTargetId) {
+          const shiftX = target.x - target.baseX;
+          const shiftY = target.y - target.baseY;
+          for (let g = 0; g < train.gears.length; g += 1) {
+            train.gears[g].x = train.gears[g].baseX + shiftX;
+            train.gears[g].y = train.gears[g].baseY + shiftY;
+          }
+        }
+
         // Spin gently while target charges, full speed once target latches ACTIVE
         const desiredSpin = !target
           ? 0
@@ -147,7 +158,12 @@
         if (train.spin < 0.005) train.spin = 0;
 
         train.active = Boolean(target && target.active);
-        train.driverAngle += train.speed * train.spin * dt;
+        // Reverse-unwind when a sequence resets back to unactivated!
+        if (puzzle && puzzle.errorFlash > 0.2 && !train.active && train.spin > 0) {
+          train.driverAngle -= train.speed * 1.4 * dt;
+        } else {
+          train.driverAngle += train.speed * train.spin * dt;
+        }
         this.syncGearAngles(train);
 
         // Raise linked blocked gate door once laser activates the target/gears
